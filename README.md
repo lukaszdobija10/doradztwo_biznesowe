@@ -63,7 +63,9 @@ npm run db:studio    # podgląd danych
 npm run db:deploy    # migracje na produkcji
 ```
 
-## Wdrożenie (VPS crm.lddb.pl — 186.240.144.109)
+Nowa strona publiczna na Hostingerze: patrz [WDROZENIE.md](WDROZENIE.md).
+
+## Wdrożenie panelu i starszej wersji, gałąź `main` (VPS crm.lddb.pl — 186.240.144.109)
 
 Strona siedzi obok TIP4ME (:3000) i CRM (:3100), tym samym wzorem co TIP4ME:
 
@@ -106,4 +108,3 @@ Strona nie pokazuje pustych miejsc: element pojawia się dopiero po uzupełnieni
 | Skrzynka do wysyłki formularza (`SMTP_*`) | `.env` |
 | Płatności: koszyk wysyła dziś zapytanie, bez płatności | decyzja o bramce |
 | Adres firmy w dokumentach, stawka VAT na e-booki (dziś 23%, `VAT_PROCENT` w `src/lib/oferta.ts`) do potwierdzenia z księgowością | `dokumenty/` |
-| Hosting: panel używa PostgreSQL. Sprawdzić, czy plan Hostinger go oferuje, albo trzymać bazę gdzie indziej | przed wdrożeniem |

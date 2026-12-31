@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { KONTENER } from "@/components/ui";
-import { kontakt } from "@/lib/site";
+import { PANEL_URL, kontakt } from "@/lib/site";
 
 const kolumny = [
   {
@@ -63,7 +63,7 @@ export default function Footer() {
             ))}
             {/* Wejście do prywatnego panelu; wpuszcza tylko właściciela. */}
             {k.tytul === "Informacje" && (
-              <Link href="/panel" prefetch={false} className={`${LINK} text-sm text-sage`}>
+              <Link href={`${PANEL_URL}/panel`} prefetch={false} className={`${LINK} text-sm text-sage`}>
                 Panel
               </Link>
             )}

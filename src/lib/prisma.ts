@@ -12,7 +12,11 @@ const globalForPrisma = globalThis as unknown as {
 function utworzKlienta() {
   const connectionString = process.env.DATABASE_URL;
 
-  if (!connectionString) {
+  // Podczas budowania Next.js wczytuje moduły panelu, ale nie pyta bazy. Strona
+  // publiczna ma się więc zbudować także tam, gdzie bazy nie ma.
+  const budowanie = process.env.NEXT_PHASE === "phase-production-build";
+
+  if (!connectionString && !budowanie) {
     throw new Error(
       "Brak zmiennej DATABASE_URL. Skopiuj .env.example do .env i uzupełnij połączenie do bazy.",
     );

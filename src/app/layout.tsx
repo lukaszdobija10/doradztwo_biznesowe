@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 // Roboto z paczki, nie z next/font/google: budowanie nie zależy od serwerów Google.
 import "@fontsource-variable/roboto";
+import { ADRES, INDEKSOWANA } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://lukaszdobija.pl"),
+  metadataBase: new URL(ADRES),
+  robots: INDEKSOWANA ? undefined : { index: false, follow: false },
   title: {
     default:
       "Usługi Konsultingowe i Szkolenia z Zarządzania | doradztwo biznesowe, konsulting biznesowy, e-commerce, sprzedaż i zarządzanie",

@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { produkty } from "@/lib/oferta";
-
-const ADRES = "https://lukaszdobija.pl";
+import { ADRES } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

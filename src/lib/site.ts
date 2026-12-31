@@ -6,6 +6,16 @@ export const kontakt = {
   firma: "Doradztwo Biznesowe Łukasz Dobija",
 };
 
+/** Właściwy adres strony; pod każdym innym strona prosi wyszukiwarki o pominięcie. */
+export const ADRES = "https://lukaszdobija.pl";
+export const INDEKSOWANA = process.env.SITE_URL?.replace(/\/$/, "") === ADRES;
+
+/**
+ * Adres serwera z panelem, gdy działa osobno (np. https://lukaszdb.online).
+ * Puste = panel jest w tej aplikacji i potrzebuje DATABASE_URL oraz AUTH_*.
+ */
+export const PANEL_URL = process.env.PANEL_URL?.replace(/\/$/, "") ?? "";
+
 export const CRM_URL = "https://www.crm.lddb.pl";
 export const TIP4ME_URL = "https://www.tip4me.pl";
 
