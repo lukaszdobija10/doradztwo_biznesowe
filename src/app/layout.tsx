@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+// Roboto z paczki, nie z next/font/google: budowanie nie zależy od serwerów Google.
+import "@fontsource-variable/roboto";
 import "./globals.css";
-
-const roboto = Roboto({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "700"],
-  variable: "--font-roboto",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://lukaszdobija.pl"),
@@ -27,7 +22,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pl" className={roboto.variable}>
+    <html lang="pl" data-scroll-behavior="smooth">
       <body className="font-sans">{children}</body>
     </html>
   );

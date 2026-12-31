@@ -6,90 +6,73 @@ export const kontakt = {
   firma: "Doradztwo Biznesowe Łukasz Dobija",
 };
 
+export const CRM_URL = "https://www.crm.lddb.pl";
+export const TIP4ME_URL = "https://www.tip4me.pl";
+
 export const nawigacja = [
-  { label: "START", href: "/" },
-  { label: "O MNIE", href: "/o-mnie" },
-  { label: "SKLEP", href: "/sklep" },
-  { label: "TIP4ME", href: "/tip4me" },
-  { label: "CRM", href: "/crm" },
+  { label: "O mnie", href: "/o-mnie" },
+  { label: "Sklep", href: "/sklep" },
+  { label: "CRM i TIP4ME", href: "/narzedzia" },
+  { label: "Kontakt", href: "/kontakt" },
 ];
 
-export type Produkt = {
-  slug: string;
-  nazwa: string;
-  cena: number;
-  cenaPrzed?: number;
-  obraz: string;
-  kategoria: "Cyfryzacja" | "Doradztwo i konsulting" | "E-book" | "Szkolenie";
-  cta: string;
-  meta?: string;
-};
+export type Pytanie = { pytanie: string; odpowiedz: string };
 
-export const produkty: Produkt[] = [
+export const kroki = [
+  { tytul: "Kontakt", opis: "Piszesz do mnie i ustalamy termin." },
+  { tytul: "Ankieta", opis: "Wypełniasz krótką ankietę, żebym mógł się przygotować." },
+  { tytul: "Spotkanie", opis: "Rozmawiamy 60–90 minut, online lub stacjonarnie." },
+  { tytul: "Plan", opis: "Dostajesz podsumowanie z rekomendacjami i checklistą." },
+];
+
+export const marki = [
+  { src: "/logos/orange.png", nazwa: "Orange" },
+  // Te dwa pliki mają szeroki margines wokół znaku, stąd powiększenie.
+  { src: "/logos/upc.png", nazwa: "UPC Polska", skala: 1.6 },
+  { src: "/logos/link-mobility.webp", nazwa: "Link Mobility", skala: 2.6 },
+  { src: "/logos/superauto.png", nazwa: "Superauto.pl" },
+  { src: "/logos/moris.png", nazwa: "Moris" },
+];
+
+export const pytania: Pytanie[] = [
   {
-    slug: "podrecznik-zarzadzania",
-    nazwa: "Podręcznik zarządzania",
-    cena: 59,
-    cenaPrzed: 79,
-    obraz: "/produkty/podrecznik-zarzadzania.png",
-    kategoria: "E-book",
-    cta: "Dodaj do koszyka",
+    pytanie: "Dla kogo jest doradztwo?",
+    odpowiedz:
+      "Dla właścicieli firm, menedżerów oraz liderów sprzedaży i marketingu, którzy podejmują decyzje mające wpływ na wzrost.",
   },
   {
-    slug: "podrecznik-sprzedazy",
-    nazwa: "Podręcznik sprzedaży",
-    cena: 59,
-    cenaPrzed: 79,
-    obraz: "/produkty/podrecznik-sprzedazy.png",
-    kategoria: "E-book",
-    cta: "Dodaj do koszyka",
+    pytanie: "Jak wygląda konsultacja?",
+    odpowiedz:
+      "Przed spotkaniem dostajesz krótką ankietę. Rozmawiamy 60–90 minut, a potem otrzymujesz podsumowanie z rekomendacjami i checklistą działań.",
   },
   {
-    slug: "konsultacja-biznesowa",
-    nazwa: "Konsultacja biznesowa",
-    cena: 299,
-    obraz: "/produkty/konsultacja.png",
-    kategoria: "Doradztwo i konsulting",
-    cta: "Zarezerwuj",
-    meta: "90 min",
+    pytanie: "Czy pracujesz zdalnie?",
+    odpowiedz: "Tak. Spotykamy się online, a lokalnie także stacjonarnie.",
   },
   {
-    slug: "szkolenie-sprzedaz",
-    nazwa: "Szkolenie - sprzedaż",
-    cena: 499,
-    cenaPrzed: 699,
-    obraz: "/produkty/szkolenie-sprzedaz.png",
-    kategoria: "Szkolenie",
-    cta: "Dodaj do koszyka",
+    pytanie: "Czy wycena jest bezpłatna?",
+    odpowiedz: "Tak. Napisz przez formularz albo zadzwoń.",
   },
   {
-    slug: "szkolenie-zarzadzanie",
-    nazwa: "Szkolenie - zarządzanie",
-    cena: 799,
-    obraz: "/produkty/szkolenie-zarzadzanie.png",
-    kategoria: "Szkolenie",
-    cta: "Dodaj do koszyka",
+    pytanie: "Czy prowadzisz szkolenia dla zespołów?",
+    odpowiedz:
+      "Tak. Szkolenie sprzedażowe trwa 5 godzin i może być warsztatem zamkniętym albo sesją dla mniejszej grupy, stacjonarnie lub online.",
+  },
+  {
+    pytanie: "Z jakimi tematami mogę przyjść?",
+    odpowiedz:
+      "Najczęściej to model sprzedaży, priorytety wzrostu, procesy, skuteczność zespołu, oferta i ceny albo trudna decyzja biznesowa.",
+  },
+  {
+    pytanie: "Jakie masz doświadczenie?",
+    odpowiedz:
+      "Zarządzałem sprzedażą i obsługą klienta w Orange, UPC Polska, Link Mobility i Superauto.pl. Dziś odpowiadam za sprzedaż e-commerce w Moris.",
+  },
+  {
+    pytanie: "Jak dostanę podręcznik po zakupie?",
+    odpowiedz: "Wysyłam plik PDF na Twój adres e-mail, gdy wpłynie płatność.",
   },
 ];
 
-export const kategorie = [
-  "Wszystkie produkty",
-  "Cyfryzacja",
-  "Doradztwo i konsulting",
-  "E-book",
-  "Szkolenie",
-] as const;
-
-export const logotypy = [
-  { src: "/logos/moris.png", alt: "Moris" },
-  { src: "/logos/upc.png", alt: "UPC Polska" },
-  { src: "/logos/orange.png", alt: "Orange Polska" },
-  { src: "/logos/superauto.png", alt: "Superauto.pl" },
-  { src: "/logos/link-mobility.webp", alt: "Link Mobility" },
-  { src: "/logos/logo6.jpg", alt: "Klient" },
-  { src: "/logos/logo7.jpg", alt: "Klient" },
-];
-
-export function cena(v: number) {
-  return `${v.toFixed(2)}zł`;
-}
+/** Tylko prawdziwe opinie. Dopóki lista jest pusta, sekcja się nie pokazuje. */
+export const opinie: { tresc: string; autor: string; firma?: string }[] = [];

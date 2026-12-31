@@ -1,76 +1,159 @@
 "use client";
 
-import { useState } from "react";
-import { kontakt } from "@/lib/site";
+import { useActionState, useEffect, useRef } from "react";
+import { przycisk } from "@/components/ui";
+import { wyslijZapytanie, type StanFormularza } from "@/server/zapytanie-actions";
 
-export default function ContactForm({ cta = "Wyślij wiadomość" }: { cta?: string }) {
-  const [imie, setImie] = useState("");
-  const [email, setEmail] = useState("");
-  const [wiadomosc, setWiadomosc] = useState("");
+const POCZATEK: StanFormularza = { status: "nowy" };
+const POLE =
+  "w-full rounded-[10px] border border-[#6b7a74] bg-lime-ink px-4 py-3.5 text-white placeholder:text-sage aria-invalid:border-[#ff9b8a]";
 
-  function wyslij(e: React.FormEvent) {
-    e.preventDefault();
-    const tresc = `Imię: ${imie}\nE-mail: ${email}\n\n${wiadomosc}`;
-    window.location.href = `mailto:${kontakt.email}?subject=${encodeURIComponent(
-      `Zapytanie ze strony — ${imie}`,
-    )}&body=${encodeURIComponent(tresc)}`;
+export default function ContactForm({
+  cta = "Wyślij wiadomość",
+  temat,
+  produkty,
+  wiadomoscWymagana = true,
+  poWyslaniu,
+}: {
+  cta?: string;
+  /** Slug produktu, którego dotyczy pytanie. */
+  temat?: { slug: string; nazwa: string };
+  /** Slugi z koszyka. */
+  produkty?: string[];
+  wiadomoscWymagana?: boolean;
+  poWyslaniu?: () => void;
+}) {
+  const [stan, akcja, trwa] = useActionState(wyslijZapytanie, POCZATEK);
+  const potwierdzenie = useRef<HTMLDivElement>(null);
+  const wyslane = stan.status === "wyslane";
+
+  useEffect(() => {
+    if (!wyslane) return;
+    potwierdzenie.current?.focus();
+    poWyslaniu?.();
+    // Reakcja tylko na samo wysłanie, nie na zmianę funkcji rodzica.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wyslane]);
+
+  const ramka = "rounded-lg border border-[#3d3d3d] bg-[#101a16] p-6 text-white";
+
+  if (wyslane) {
+    return (
+      <div ref={potwierdzenie} tabIndex={-1} role="status" className={`${ramka} flex flex-col gap-3`}>
+        <p className="text-2xl font-bold">Dziękuję, wiadomość dotarła.</p>
+        <p>Odpowiem na podany adres e-mail w ciągu jednego dnia roboczego.</p>
+      </div>
+    );
   }
 
-  return (
-    <form onSubmit={wyslij} className="flex flex-col gap-5">
-      <Pole label="Twoje imię*" value={imie} onChange={setImie} required />
-      <Pole
-        label="Twój adres e-mail*"
-        type="email"
-        value={email}
-        onChange={setEmail}
-        required
-      />
+  const bledy = stan.bledy ?? {};
+  const dane = stan.dane;
 
-      <label className="flex flex-col gap-2">
-        <span className="text-sm text-white">Wiadomość*</span>
-        <textarea
+  return (
+    <form action={akcja} className={`${ramka} flex flex-col gap-5`}>
+      {temat && (
+        <p>
+          Temat: <strong>{temat.nazwa}</strong>
+        </p>
+      )}
+      <input
+        type="hidden"
+        name="produkty"
+        value={(produkty ?? (temat ? [temat.slug] : [])).join(",")}
+      />
+      {/* Pułapka na boty: człowiek tego pola nie widzi. */}
+      <div aria-hidden className="hidden">
+        <label>
+          Strona www
+          <input name="strona" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
+      <Pole id="imie" etykieta="Twoje imię" blad={bledy.imie}>
+        <input
+          id="imie"
+          name="imie"
           required
-          rows={5}
-          value={wiadomosc}
-          onChange={(e) => setWiadomosc(e.target.value)}
-          className="rounded-lg border border-white/25 bg-transparent px-4 py-3 text-white outline-none focus:border-lime"
+          maxLength={100}
+          autoComplete="name"
+          defaultValue={dane?.imie}
+          placeholder="Jan Kowalski"
+          aria-invalid={Boolean(bledy.imie)}
+          aria-describedby={bledy.imie ? "imie-blad" : undefined}
+          className={POLE}
         />
-      </label>
+      </Pole>
+      <Pole id="email" etykieta="Twój adres e-mail" blad={bledy.email}>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          required
+          maxLength={200}
+          autoComplete="email"
+          defaultValue={dane?.email}
+          placeholder="jan.kowalski@gmail.com"
+          aria-invalid={Boolean(bledy.email)}
+          aria-describedby={bledy.email ? "email-blad" : undefined}
+          className={POLE}
+        />
+      </Pole>
+      <Pole
+        id="wiadomosc"
+        etykieta={wiadomoscWymagana ? "Wiadomość" : "Wiadomość (opcjonalnie)"}
+        blad={bledy.wiadomosc}
+      >
+        <textarea
+          id="wiadomosc"
+          name="wiadomosc"
+          rows={5}
+          required={wiadomoscWymagana}
+          maxLength={5000}
+          defaultValue={dane?.wiadomosc}
+          placeholder="Opowiedz o swoim problemie"
+          aria-invalid={Boolean(bledy.wiadomosc)}
+          aria-describedby={bledy.wiadomosc ? "wiadomosc-blad" : undefined}
+          className={POLE}
+        />
+      </Pole>
+
+      {stan.komunikat && (
+        <p role="alert" className="text-[#ff9b8a]">
+          {stan.komunikat}
+        </p>
+      )}
 
       <button
         type="submit"
-        className="mt-2 self-start rounded-full bg-lime-bright px-10 py-4 text-[13px] font-bold text-lime-ink transition-colors hover:bg-lime"
+        disabled={trwa}
+        className={`${przycisk.limonka} self-start disabled:opacity-60`}
       >
-        {cta}
+        {trwa ? "Wysyłam…" : cta}
       </button>
     </form>
   );
 }
 
 function Pole({
-  label,
-  value,
-  onChange,
-  type = "text",
-  required,
+  id,
+  etykieta,
+  blad,
+  children,
 }: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  required?: boolean;
+  id: string;
+  etykieta: string;
+  blad?: string;
+  children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm text-white">{label}</span>
-      <input
-        type={type}
-        required={required}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-white/25 bg-transparent px-4 py-3 text-white outline-none focus:border-lime"
-      />
-    </label>
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id}>{etykieta}</label>
+      {children}
+      {blad && (
+        <p id={`${id}-blad`} className="text-sm text-[#ff9b8a]">
+          {blad}
+        </p>
+      )}
+    </div>
   );
 }

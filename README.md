@@ -7,7 +7,7 @@ właściciela: notatki, zadania i skróty do aplikacji.
 
 ```bash
 ./scripts/baza-lokalna.sh start   # PostgreSQL na 127.0.0.1:55432
-npm run dev                       # http://localhost:3400
+npm run dev                       # http://localhost:3410
 ```
 
 Pierwsze uruchomienie: `cp .env.example .env`, uzupełnić, `npm run db:migrate`.
@@ -19,14 +19,16 @@ Prisma 7 + PostgreSQL · Auth.js v5 (logowanie Google)
 
 ## Struktura
 
-- `src/app/(strona)/` — część publiczna: `/`, `/o-mnie`, `/sklep`, `/tip4me`, `/crm`, `/kontakt`
+- `src/app/(strona)/` — część publiczna: `/`, `/o-mnie`, `/sklep`, `/sklep/[slug]`, `/narzedzia`, `/kontakt`, `/koszyk`
 - `src/app/panel/` — część prywatna: start, notatki, zadania, aplikacje
 - `src/app/logowanie/` — ekran logowania Google
 - `src/proxy.ts` — odsiewa niezalogowanych, zanim żądanie dotrze do `/panel`
 - `src/lib/sesja.ts` — warstwa dostępu do danych; każde zapytanie panelu idzie tędy
 - `src/server/` — akcje serwerowe (zapisy) i odczyty panelu
 - `prisma/schema.prisma` — model danych
-- `src/lib/site.ts` — dane kontaktowe, nawigacja, produkty, logotypy
+- `src/lib/site.ts` — dane kontaktowe, nawigacja, logotypy, pytania, opinie
+- `src/lib/oferta.ts` — produkty, ceny i treść stron produktów
+- `src/server/zapytanie-actions.ts` — formularz kontaktowy i koszyk
 
 ## Logowanie Google — co trzeba zrobić raz
 
@@ -40,7 +42,7 @@ nie wystarcza, więc nawet po wycieku linku nikt obcy nie wejdzie.
    adres w sekcji **Test users**.
 3. **APIs & Services → Credentials → Create credentials → OAuth client ID**,
    typ **Web application**. W **Authorized redirect URIs** wpisz:
-   - `http://localhost:3400/api/auth/callback/google` — do pracy lokalnej
+   - `http://localhost:3410/api/auth/callback/google` — do pracy lokalnej
    - `https://lukaszdobija.pl/api/auth/callback/google` — po wdrożeniu
 4. Skopiuj *Client ID* i *Client secret* do `.env` jako `AUTH_GOOGLE_ID`
    i `AUTH_GOOGLE_SECRET`, a swój adres e-mail do `PANEL_EMAILS`.
@@ -91,9 +93,17 @@ ssh root@crm.lddb.pl 'cd /opt/lukaszdobija/app \
 | `--color-lime-ink` | `#0a1310` — tekst na limonce |
 | `--color-muted` | `#5e6266` — ceny przekreślone, daty |
 
-Font: Roboto (`next/font/google`), nagłówki 48/40 px bold, tekst 18 px.
+Font: Roboto (`@fontsource-variable/roboto`), nagłówki 48/40 px bold, tekst 18 px.
 
 ## Do zrobienia
 
-- Formularze kontaktowe otwierają klienta poczty (`mailto:`) — do podmiany na backend, gdy będzie wybrany dostawca.
-- Sklep jest wyłącznie prezentacyjny: przyciski „Dodaj do koszyka" / „Zarezerwuj" prowadzą do `/kontakt`. Koszyk i płatności czekają na decyzję o bramce.
+Strona nie pokazuje pustych miejsc: element pojawia się dopiero po uzupełnieniu danych.
+
+| Co | Gdzie |
+| --- | --- |
+| Opinie klientów | `opinie` w `src/lib/site.ts` |
+| Regulamin i polityka prywatności: projekty do sprawdzenia przez prawnika, potem podstrony i linki w stopce | `dokumenty/`, `src/components/Footer.tsx` |
+| Skrzynka do wysyłki formularza (`SMTP_*`) | `.env` |
+| Płatności: koszyk wysyła dziś zapytanie, bez płatności | decyzja o bramce |
+| Adres firmy w dokumentach, stawka VAT na e-booki (dziś 23%, `VAT_PROCENT` w `src/lib/oferta.ts`) do potwierdzenia z księgowością | `dokumenty/` |
+| Hosting: panel używa PostgreSQL. Sprawdzić, czy plan Hostinger go oferuje, albo trzymać bazę gdzie indziej | przed wdrożeniem |

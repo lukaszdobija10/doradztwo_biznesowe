@@ -16,13 +16,6 @@ export default auth((req) => {
   const { pathname, search } = req.nextUrl;
   const zalogowany = Boolean(req.auth?.user);
 
-  // Strona sprzedażowa jest publiczna i taka zostaje także dla zalogowanego —
-  // to wizytówka firmy, nie ekran startowy aplikacji. Do panelu prowadzi link
-  // w nagłówku, nie automatyczne przekierowanie.
-  if (!pathname.startsWith("/panel") && pathname !== "/logowanie") {
-    return NextResponse.next();
-  }
-
   if (zalogowany && pathname === "/logowanie") {
     return NextResponse.redirect(new URL("/panel", req.nextUrl));
   }
@@ -38,9 +31,7 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: [
-    // Wszystko poza zasobami statycznymi i trasami logowania API. Bez tego
-    // wykluczenia proxy przepuszczałoby przez sprawdzanie sesji także obrazki.
-    "/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
-  ],
+  // Tylko panel i logowanie. Auth.js ustawia cookies przy każdym żądaniu, które
+  // przez niego przechodzi, a odwiedzający stronę nie powinni ich dostawać.
+  matcher: ["/panel/:path*", "/logowanie"],
 };

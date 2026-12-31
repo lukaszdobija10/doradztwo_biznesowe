@@ -1,147 +1,137 @@
 import Image from "next/image";
 import Link from "next/link";
-import LogoMarquee from "@/components/LogoMarquee";
+import Kontakt from "@/components/Kontakt";
+import Oferta from "@/components/Oferta";
 import ProductCard from "@/components/ProductCard";
-import ContactForm from "@/components/ContactForm";
-import { produkty } from "@/lib/site";
+import {
+  Akordeon,
+  Hero,
+  KONTENER,
+  Kroki,
+  Naglowek,
+  Sekcja,
+  Wezwanie,
+  przycisk,
+} from "@/components/ui";
+import { produkty } from "@/lib/oferta";
+import { kroki, marki, opinie, pytania } from "@/lib/site";
 
-const naStronieGlownej = ["konsultacja-biznesowa", "podrecznik-sprzedazy", "podrecznik-zarzadzania"];
+const polowa = Math.ceil(pytania.length / 2);
 
-export default function Home() {
-  const wyroznione = naStronieGlownej
-    .map((slug) => produkty.find((p) => p.slug === slug)!)
-    .filter(Boolean);
-
+export default function Start() {
   return (
     <>
-      {/* Hero */}
-      <section className="bg-ink">
-        <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 py-16 md:grid-cols-2 md:py-24">
-          <div>
-            <h1 className="text-[38px] font-bold leading-[1.3] text-white md:text-[48px]">
-              Twoja droga do sukcesu zaczyna się dzisiaj.
-            </h1>
-            <p className="mt-8 max-w-[520px] text-lg leading-[1.5] text-white">
-              Pomagam właścicielom firm i menedżerom uporządkować proces sprzedaży,
-              kanał e-commerce i sposób pracy zespołu, tak, żeby wynik był
-              powtarzalny.
-            </p>
-            <Link
-              href="/sklep"
-              className="mt-12 inline-block rounded-full bg-lime px-12 py-4 text-base font-bold text-lime-ink transition-colors hover:bg-lime-bright"
-            >
-              Zobacz zakres współpracy
-            </Link>
-          </div>
+      <Hero
+        tytul="Twoja droga do sukcesu zaczyna się dzisiaj."
+        opis="Pomagam właścicielom firm i menedżerom uporządkować proces sprzedaży, kanał e-commerce i sposób pracy zespołu, tak, żeby wynik był powtarzalny."
+        przyciskTekst="Zobacz zakres współpracy"
+        href="#oferta"
+        zdjecie="/img/hero.jpg"
+        alt="Łukasz Dobija w ciemnej marynarce i białej koszuli"
+        kadr="50% 40%"
+      />
 
-          <Image
-            src="/img/hero.jpg"
-            alt="Łukasz Dobija"
-            width={1024}
-            height={1196}
-            priority
-            className="h-[380px] w-full rounded-2xl object-cover md:h-[560px]"
-          />
-        </div>
-      </section>
+      <Link href="/sklep" className="block border-b border-line bg-panel">
+        <span
+          className={`${KONTENER} flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 text-lg`}
+        >
+          <span>Konsultacje, szkolenia, podręczniki i narzędzia</span>
+          <strong className="underline underline-offset-4">Zobacz całą ofertę</strong>
+        </span>
+      </Link>
 
-      {/* O mnie */}
-      <section className="bg-white py-20 md:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <h2 className="mx-auto max-w-[900px] text-center text-[32px] font-bold leading-[1.3] md:text-[48px]">
-            Wierzę, że kluczem do rozwoju firmy są ludzie i ich sposób działania.
-          </h2>
+      <Sekcja id="oferta">
+        <Oferta tytul="Konsultacje i szkolenia" tylko={["doradztwo", "szkolenia"]} />
+      </Sekcja>
 
-          <div className="mx-auto mt-12 grid max-w-[1000px] gap-10 text-lg leading-[1.4] md:grid-cols-2">
-            <div className="space-y-5">
-              <p>
-                Specjalizuję się w doradztwie opartym na realnej praktyce. Łączę
-                zarządzanie, psychologię biznesu, marketing i doświadczenie
-                operacyjne, żeby dostarczać rozwiązania, które działają, a nie tylko
-                dobrze wyglądają na prezentacji.
-              </p>
-              <p>
-                Wspieram firmy w budowaniu skutecznych procesów sprzedaży, rozwijaniu
-                kanałów e-commerce, tworzeniu zespołów, które dowożą wyniki.
-              </p>
-            </div>
-
-            <div className="space-y-5">
-              <p>
-                Swoje doświadczenie zdobywałem, pracując dla marek takich jak Orange,
-                UPC Polska, Link Mobility, Superauto.pl a także Moris sp. z o.o.,
-                gdzie odpowiadałem za sprzedaż, obsługę klienta i zarządzanie
-                zespołami.
-              </p>
-              <p>
-                Ukończyłem studia na Uniwersytecie MERITO oraz WSB w Dąbrowie
-                Górniczej, zdobywając dyplom w zakresie sprzedaży i marketingu.
-                Odbyłem szkolenie w Akademii Briana Tracy oraz ukończyłem szereg
-                szkoleń w zakresie sprzedaży, negocjacji oraz zarządzania.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <LogoMarquee />
-
-      {/* Problemy + produkty */}
-      <section className="bg-white py-20 md:py-28">
-        <div className="mx-auto max-w-[1200px] px-6">
-          <h2 className="mx-auto max-w-[900px] text-center text-[32px] font-bold leading-[1.3] md:text-[48px]">
-            Wynik rzadko spada z jednego powodu.
-          </h2>
-
-          <p className="mx-auto mt-10 max-w-[900px] text-center text-lg leading-[1.5]">
-            Handlowcy pracują każdy po swojemu, bo nigdy nie ustalono standardu.
-            Lejek istnieje w arkuszu, ale nikt nie rozlicza go co tydzień. Kanał
-            internetowy generuje ruch, którego nikt nie zamienia w zamówienia.
-            Menedżer awansował z najlepszego sprzedawcy i nadal sprzedaje zamiast
-            zarządzać. Każdą z tych rzeczy da się naprawić. Wejdź na poziom, który ma
-            dla Ciebie sens.
-          </p>
-
-          <p className="mt-20 text-center text-2xl font-bold md:text-[32px]">
-            Nie każdy problem wymaga projektu doradczego.
-          </p>
-
-          <div className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-3">
-            {wyroznione.map((p) => (
+      <Sekcja tlo="panel">
+        <Naglowek>Podręczniki i narzędzia</Naglowek>
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          {produkty
+            .filter((p) => p.kategoria === "ebooki" || p.kategoria === "cyfryzacja")
+            .map((p) => (
               <ProductCard key={p.slug} produkt={p} />
             ))}
-          </div>
+        </div>
+        <div>
+          <Link href="/sklep" className={przycisk.obrys}>
+            Pokaż wszystkie produkty
+          </Link>
+        </div>
+      </Sekcja>
 
-          <div className="mt-14 text-center">
-            <Link
-              href="/sklep"
-              className="inline-block rounded-full bg-lime px-12 py-4 text-base font-bold text-lime-ink transition-colors hover:bg-lime-bright"
+      <Sekcja tlo="grafit">
+        <Naglowek>Doświadczenie z praktyki</Naglowek>
+        <p className="max-w-[720px] text-lg">
+          Łączę zarządzanie, psychologię biznesu, marketing i doświadczenie operacyjne, żeby
+          dostarczać rozwiązania, które działają, a nie tylko dobrze wyglądają na prezentacji.
+        </p>
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+          {marki.map((m) => (
+            <li
+              key={m.nazwa}
+              className="flex h-28 items-center justify-center overflow-hidden rounded-lg bg-white p-5"
             >
-              Sprawdź wszystkie produkty
-            </Link>
-          </div>
+              <Image
+                src={m.src}
+                alt={m.nazwa}
+                width={180}
+                height={72}
+                className="max-h-16 w-auto max-w-full object-contain"
+                style={{ scale: m.skala }}
+              />
+            </li>
+          ))}
+        </ul>
+        <div>
+          <Link
+            href="/o-mnie"
+            className="inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:text-lime"
+          >
+            Poznaj moją drogę
+          </Link>
         </div>
-      </section>
+      </Sekcja>
 
-      {/* Kontakt */}
-      <section className="bg-ink py-20 md:py-28">
-        <div className="mx-auto max-w-[1100px] px-6">
-          <h2 className="text-[32px] font-bold leading-tight text-white md:text-[40px]">
-            Poznajmy się
-          </h2>
+      <Sekcja>
+        <Naglowek>Jak wygląda współpraca</Naglowek>
+        <Kroki lista={kroki} />
+      </Sekcja>
 
-          <div className="mt-12 grid items-start gap-12 md:grid-cols-2">
-            <Image
-              src="/img/kontakt-form.jpg"
-              alt="Łukasz Dobija"
-              width={1600}
-              height={1600}
-              className="h-[380px] w-full rounded-2xl object-cover object-top md:h-[520px]"
-            />
-            <ContactForm />
-          </div>
+      <Wezwanie
+        tytul="Kluczem do rozwoju firmy są ludzie i ich sposób działania."
+        przyciskTekst="Zarezerwuj konsultację"
+        href="/sklep/konsultacja-biznesowa"
+      />
+
+      <Sekcja tlo="panel">
+        <Naglowek>Najczęściej zadawane pytania</Naglowek>
+        <div className="flex flex-col gap-x-6 gap-y-4 lg:flex-row">
+          <Akordeon lista={pytania.slice(0, polowa)} />
+          <Akordeon lista={pytania.slice(polowa)} />
         </div>
-      </section>
+      </Sekcja>
+
+      {opinie.length > 0 && (
+        <Sekcja>
+          <Naglowek>Opinie klientów</Naglowek>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {opinie.map((o) => (
+              <figure
+                key={o.autor + o.tresc}
+                className="flex flex-col gap-6 rounded-lg border border-line p-6"
+              >
+                <blockquote className="text-lg">{o.tresc}</blockquote>
+                <figcaption className="text-sm text-muted">
+                  {[o.autor, o.firma].filter(Boolean).join(", ")}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </Sekcja>
+      )}
+
+      <Kontakt />
     </>
   );
 }

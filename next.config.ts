@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Adresy z poprzedniej wersji strony.
+  async redirects() {
+    return [
+      { source: "/crm", destination: "/narzedzia#crm", permanent: false },
+      { source: "/tip4me", destination: "/narzedzia#tip4me", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

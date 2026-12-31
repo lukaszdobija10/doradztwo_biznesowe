@@ -1,41 +1,74 @@
+import Image from "next/image";
 import Link from "next/link";
-
+import { KONTENER } from "@/components/ui";
 import { kontakt } from "@/lib/site";
+
+const kolumny = [
+  {
+    tytul: "Oferta",
+    linki: [
+      ["Konsultacja biznesowa", "/sklep/konsultacja-biznesowa"],
+      ["Szkolenie: sprzedaż", "/sklep/szkolenie-sprzedaz"],
+      ["Wszystkie produkty", "/sklep"],
+    ],
+  },
+  {
+    tytul: "Narzędzia",
+    linki: [
+      ["CRM", "/narzedzia#crm"],
+      ["TIP4ME", "/narzedzia#tip4me"],
+    ],
+  },
+  {
+    // Tu dojdą regulamin i polityka prywatności, gdy będą gotowe.
+    tytul: "Informacje",
+    linki: [
+      ["O mnie", "/o-mnie"],
+      ["Kontakt", "/kontakt"],
+    ],
+  },
+];
+
+const LINK = "inline-flex min-h-11 items-center hover:text-lime";
 
 export default function Footer() {
   return (
-    <footer className="bg-black py-20 text-white">
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-6 md:grid-cols-2">
-        <h2 className="text-[32px] font-bold leading-tight md:text-[40px]">
-          {kontakt.firma}
-        </h2>
-
-        <div className="text-base leading-7">
-          <h3 className="mb-4 font-bold">Kontakt</h3>
-          <p>
-            telefon:{" "}
-            <a href={kontakt.telefonHref} className="hover:text-lime">
-              {kontakt.telefon}
-            </a>
-          </p>
-          <p>
-            @:{" "}
-            <a href={`mailto:${kontakt.email}`} className="hover:text-lime">
-              {kontakt.email}
-            </a>
-          </p>
-          <p>NIP: {kontakt.nip}</p>
-
-          {/* Wejście do prywatnego panelu. Dyskretne, bo dla odwiedzających
-              nie ma żadnej wartości — i tak nikogo poza właścicielem
-              nie wpuści. */}
-          <Link
-            href="/panel"
-            className="mt-8 inline-block text-sm text-white/35 transition-colors hover:text-lime"
-          >
-            Panel
-          </Link>
+    <footer className="border-t-[6px] border-lime bg-black text-white">
+      <div className={`${KONTENER} grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-4`}>
+        <div className="flex flex-col items-start gap-2">
+          <Image
+            src="/img/logo-ld-biale.png"
+            alt="ŁD Łukasz Dobija, doradztwo biznesowe"
+            width={1202}
+            height={338}
+            sizes="220px"
+            className="mb-3 h-auto w-[220px]"
+          />
+          <a href={kontakt.telefonHref} className={`${LINK} underline`}>
+            {kontakt.telefon}
+          </a>
+          <a href={`mailto:${kontakt.email}`} className={`${LINK} underline`}>
+            {kontakt.email}
+          </a>
+          <span className="text-sm text-sage">NIP: {kontakt.nip}</span>
         </div>
+
+        {kolumny.map((k) => (
+          <div key={k.tytul} className="flex flex-col items-start gap-1">
+            <h2 className="mb-2 font-bold text-lime">{k.tytul}</h2>
+            {k.linki.map(([tekst, href]) => (
+              <Link key={href} href={href} className={LINK}>
+                {tekst}
+              </Link>
+            ))}
+            {/* Wejście do prywatnego panelu; wpuszcza tylko właściciela. */}
+            {k.tytul === "Informacje" && (
+              <Link href="/panel" prefetch={false} className={`${LINK} text-sm text-sage`}>
+                Panel
+              </Link>
+            )}
+          </div>
+        ))}
       </div>
     </footer>
   );

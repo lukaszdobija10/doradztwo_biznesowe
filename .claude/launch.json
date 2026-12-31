@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "lukaszdobija",
+      "name": "lukaszdobija-nowa",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "port": 3400
+      "port": 3410
     }
   ]
 }

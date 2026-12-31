@@ -1,43 +1,108 @@
-import Image from "next/image";
-import { cena, type Produkt } from "@/lib/site";
+import Link from "next/link";
+import { PrzyciskKoszyka } from "@/components/Koszyk";
+import { przycisk } from "@/components/ui";
+import { brutto, zl, type Produkt } from "@/lib/oferta";
 
-export default function ProductCard({
+export function Okladka({
   produkt,
-  zPrzyciskiem = false,
+  duza = false,
 }: {
   produkt: Produkt;
-  zPrzyciskiem?: boolean;
+  duza?: boolean;
 }) {
+  const Tag = duza ? "h1" : "h3";
   return (
-    <article className="flex flex-col">
-      <div className="mb-5 aspect-square overflow-hidden rounded-2xl bg-[#f3f4f2]">
-        <Image
-          src={produkt.obraz}
-          alt={produkt.nazwa}
-          width={600}
-          height={600}
-          className="h-full w-full object-contain p-6"
-        />
-      </div>
-
-      <h3 className="text-base font-bold">{produkt.nazwa}</h3>
-
-      <p className="mt-2 flex items-baseline gap-2 text-sm">
-        {produkt.cenaPrzed && (
-          <span className="text-muted line-through">{cena(produkt.cenaPrzed)}</span>
-        )}
-        <span className="font-bold">{cena(produkt.cena)}</span>
-        {produkt.meta && <span className="text-muted">{produkt.meta}</span>}
-      </p>
-
-      {zPrzyciskiem && (
-        <button
-          type="button"
-          className="mt-4 self-start rounded-full border border-ink px-6 py-2.5 text-[13px] font-bold transition-colors hover:bg-ink hover:text-white"
+    <div
+      className={`flex flex-col justify-between gap-6 rounded-lg bg-ink p-6 text-white ${
+        duza ? "aspect-[4/3]" : "aspect-[16/10]"
+      }`}
+    >
+      <span className="text-sm text-sage">{produkt.etykieta}</span>
+      <div className="flex flex-col gap-4">
+        <Tag
+          className={`font-bold leading-[1.15] ${
+            duza ? "text-[clamp(34px,4vw,48px)]" : "text-[28px]"
+          }`}
         >
-          {produkt.cta}
-        </button>
+          {produkt.nazwa}
+        </Tag>
+        <div aria-hidden className="h-1 w-12 bg-lime" />
+      </div>
+    </div>
+  );
+}
+
+export function Cechy({ cechy }: { cechy: [string, string][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+      {cechy.map(([nazwa, wartosc]) => (
+        <div key={nazwa}>
+          <dt className="text-sm text-muted">{nazwa}</dt>
+          <dd className="font-bold">{wartosc}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function Cena({ produkt, duza = false }: { produkt: Produkt; duza?: boolean }) {
+  if (produkt.netto === undefined) {
+    return produkt.cenaTekst ? <strong>{produkt.cenaTekst}</strong> : null;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="flex items-baseline gap-2">
+        <strong className={duza ? "text-[40px] leading-[1.3]" : "text-2xl"}>
+          {zl(brutto(produkt))}
+        </strong>
+        {produkt.promocja && (
+          <s className="text-muted">
+            <span className="sr-only">Cena przed obniżką: </span>
+            {zl(produkt.promocja.cenaPrzed)}
+          </s>
+        )}
+      </span>
+      <span className="text-sm text-muted">z VAT, {zl(produkt.netto)} netto</span>
+      {produkt.promocja && (
+        <span className="text-sm text-muted">
+          Najniższa cena z 30 dni: {zl(produkt.promocja.najnizsza30)}
+        </span>
       )}
+    </div>
+  );
+}
+
+export default function ProductCard({ produkt }: { produkt: Produkt }) {
+  const { akcja, slug, strona } = produkt;
+  return (
+    <article className="flex flex-col overflow-hidden rounded-lg border border-line bg-white">
+      <div className="flex grow flex-col gap-5 p-5">
+        <Okladka produkt={produkt} />
+        {produkt.opis && <p className="text-muted">{produkt.opis}</p>}
+        {produkt.cechy && <Cechy cechy={produkt.cechy} />}
+      </div>
+      <div className="flex min-h-24 flex-wrap items-center justify-between gap-4 border-t border-line bg-panel p-5">
+        <Cena produkt={produkt} />
+        {strona ? (
+          <Link
+            href={`/sklep/${slug}`}
+            aria-label={`Zobacz: ${produkt.nazwa}`}
+            className={przycisk.obrys}
+          >
+            Zobacz
+          </Link>
+        ) : akcja.typ === "koszyk" ? (
+          <PrzyciskKoszyka slug={slug} />
+        ) : (
+          <Link
+            href={akcja.href}
+            aria-label={`${akcja.tekst}: ${produkt.nazwa}`}
+            className={przycisk.obrys}
+          >
+            {akcja.tekst}
+          </Link>
+        )}
+      </div>
     </article>
   );
 }

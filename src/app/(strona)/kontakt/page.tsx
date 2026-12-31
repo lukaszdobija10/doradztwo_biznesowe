@@ -1,34 +1,40 @@
-import Image from "next/image";
 import type { Metadata } from "next";
-import ContactForm from "@/components/ContactForm";
-import { kontakt } from "@/lib/site";
+import Kontakt from "@/components/Kontakt";
+import { Kroki, Naglowek, Sekcja } from "@/components/ui";
+import { znajdzProdukt } from "@/lib/oferta";
 
-export const metadata: Metadata = { title: "Darmowa Konsultacja - Skontaktuj się" };
+export const metadata: Metadata = {
+  title: "Kontakt",
+  description: "Napisz albo zadzwoń. Ustalimy cel i zakres, a wycena jest bezpłatna.",
+};
 
-export default function Kontakt() {
+const coDalej = [
+  { tytul: "Odpowiadam", opis: "Odzywam się w ciągu jednego dnia roboczego." },
+  { tytul: "Rozmawiamy", opis: "Ustalamy cel i zakres. Wycena jest bezpłatna." },
+  { tytul: "Wybieramy", opis: "Dobieramy konsultację, szkolenie albo narzędzie." },
+  { tytul: "Działamy", opis: "Ustalamy termin i zaczynamy." },
+];
+
+export default async function StronaKontakt({
+  searchParams,
+}: {
+  searchParams: Promise<{ temat?: string | string[] }>;
+}) {
+  const { temat } = await searchParams;
+  const produkt = typeof temat === "string" ? znajdzProdukt(temat) : undefined;
+
   return (
-    <section className="relative bg-ink py-20 md:py-28">
-      <Image src="/img/kontakt-bg.jpg" alt="" fill className="object-cover opacity-30" />
-
-      <div className="relative mx-auto grid max-w-[1000px] gap-12 px-6 md:grid-cols-2">
-        <div>
-          <h1 className="text-[32px] font-bold leading-tight text-white md:text-[48px]">
-            Skontaktuj się
-          </h1>
-          <p className="mt-6 text-lg leading-[1.5] text-white">
-            porozmawiamy o Twoich problemach, potrzebach biznesowych oraz wybierzemy
-            narzędzia, których potrzebujesz.
-          </p>
-          <a
-            href={`mailto:${kontakt.email}`}
-            className="mt-10 inline-block text-lg text-lime hover:underline"
-          >
-            {kontakt.email}
-          </a>
-        </div>
-
-        <ContactForm cta="Wyślij zapytanie" />
-      </div>
-    </section>
+    <>
+      <Kontakt
+        key={produkt?.slug}
+        naglowek="h1"
+        tytul="Skontaktuj się"
+        temat={produkt && { slug: produkt.slug, nazwa: produkt.nazwa }}
+      />
+      <Sekcja>
+        <Naglowek>Co dalej po wysłaniu wiadomości</Naglowek>
+        <Kroki lista={coDalej} />
+      </Sekcja>
+    </>
   );
 }
