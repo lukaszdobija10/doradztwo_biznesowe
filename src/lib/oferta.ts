@@ -209,19 +209,21 @@ export const produkty: Produkt[] = [
   },
   {
     slug: "podrecznik-sprzedazy",
-    nazwa: "Podręcznik sprzedaży",
+    nazwa: "Skuteczna sprzedaż B2B",
     kategoria: "ebooki",
     etykieta: "E-book",
-    opis: "„Skuteczna sprzedaż B2B” prowadzi handlowca od pierwszego kontaktu, przez ofertę i negocjacje, po opiekę nad klientem. Na końcu czeka plan wdrożenia na 30, 60 i 90 dni.",
-    netto: 59,
+    opis: "Podręcznik handlowca: od pierwszego kontaktu, przez ofertę i negocjacje, po opiekę nad klientem. Na końcu plan wdrożenia na 30, 60 i 90 dni.",
+    netto: 99,
     cechy: [
       ["Format", "PDF na e-mail"],
       ["Objętość", "Około 660 stron"],
+      ["Zakres", "37 rozdziałów"],
+      ["Dla kogo", "Handlowcy B2B"],
     ],
     akcja: { typ: "koszyk" },
     strona: {
       wstep:
-        "„Skuteczna sprzedaż B2B. Podręcznik handlowca” porządkuje pracę na trzech poziomach: kim jesteś, jak sprzedajesz i co robisz. Nie chodzi o to, żebyś potrafił więcej powiedzieć o sprzedaży, tylko żebyś lepiej ją wykonywał.",
+        "Ten podręcznik porządkuje pracę na trzech poziomach: kim jesteś, jak sprzedajesz i co robisz. Nie chodzi o to, żebyś potrafił więcej powiedzieć o sprzedaży, tylko żebyś lepiej ją wykonywał.",
       dlaKogo: [
         "Dla handlowców, którzy dużo pracują, a wyniki nie odpowiadają wysiłkowi",
         "Dla osób, które znają techniki, ale nie stosują ich konsekwentnie",
@@ -266,7 +268,7 @@ export const produkty: Produkt[] = [
           {
             pytanie: "5. Negocjacje",
             odpowiedz:
-              "Fundamenty, model harwardzki, BATNA i ZOPA, fazy, taktyki i ustępstwa, asertywność i emocje.",
+              "Fundamenty, model harwardzki, BATNA i ZOPA, fazy, taktyki i ustępstwa, asertywność, emocje i 20 mechanizmów obronnych.",
           },
           {
             pytanie: "6. Klient po zakupie",
@@ -276,7 +278,7 @@ export const produkty: Produkt[] = [
           {
             pytanie: "7. System pracy i wdrożenie",
             odpowiedz:
-              "Matematyka sprzedaży, CRM i pipeline, portfel klientów i czas, autocoaching, AI i sprzedaż hybrydowa, plan 30–60–90 dni.",
+              "Matematyka sprzedaży, CRM i pipeline, portfel klientów i czas, autocoaching, AI i sprzedaż hybrydowa, plan 30–60–90 dni ze studium przypadku.",
           },
         ],
       },
@@ -289,69 +291,73 @@ export const produkty: Produkt[] = [
   },
   {
     slug: "podrecznik-zarzadzania",
-    nazwa: "Podręcznik zarządzania",
+    nazwa: "Nowy Manager",
     kategoria: "ebooki",
     etykieta: "E-book",
-    opis: "„Nowy Manager” to 28 rozdziałów dla osób, które prowadzą zespół sprzedażowy. Każdy daje model, pokazuje, dlaczego działa, i narzędzie do wdrożenia następnego dnia.",
-    netto: 59,
+    opis: "Podręcznik dla początkujących menedżerów: od pierwszych tygodni po awansie, przez cele i delegowanie, po trudne rozmowy i rozstania.",
+    netto: 99,
     cechy: [
       ["Format", "PDF na e-mail"],
-      ["Objętość", "Około 250 stron"],
+      ["Objętość", "Około 1060 stron"],
+      ["Zakres", "37 rozdziałów"],
+      ["Dla kogo", "Początkujący menedżerowie"],
     ],
     akcja: { typ: "koszyk" },
     strona: {
       wstep:
-        "„Nowy Manager. Podręcznik zarządzania” napisałem dla kierownika, który w poniedziałek o 8:00 patrzy na swój zespół i pyta: co zrobić, żeby ci ludzie chcieli pracować lepiej? To teoria osadzona w praktyce, przećwiczona na moim własnym zespole.",
+        "Po awansie odpowiadasz już nie tylko za własną pracę, ale za to, jak pracuje cały zespół. „Nowy Manager” prowadzi przez tę zmianę: łączy modele zarządzania, psychologię i badania z przykładami z pracy oraz ćwiczeniami.",
       dlaKogo: [
-        "Dla osób, które właśnie awansowały i zarządzają dawnymi kolegami",
-        "Dla menedżerów, którzy zarządzają intuicyjnie i chcą wiedzieć, co działa",
-        "Dla liderów, którzy kolejny raz przekładają trudną rozmowę",
-        "Dla kierowników, którzy mają dość gaszenia pożarów",
+        "Dla specjalistów, którzy właśnie awansowali na przełożonego",
+        "Dla menedżerów, którzy zarządzają dawnymi kolegami",
+        "Dla osób, które zarządzają intuicyjnie i chcą wiedzieć, co działa",
+        "Dla kierowników, którzy odkładają trudne rozmowy",
       ],
       lista: {
         tytul: "Czego się nauczysz",
         punkty: [
-          "Dobierać styl zarządzania do osoby i sytuacji",
-          "Rekrutować i wdrażać ludzi przez pierwsze 90 dni",
-          "Wyznaczać cele i delegować odpowiedzialność",
-          "Dawać feedback i prowadzić rozmowy rozwojowe",
-          "Radzić sobie z konfliktem, zmianą i zwolnieniem",
-          "Zarządzać własną energią, emocjami i decyzjami",
+          "Objąć zespół i ustalić zasady współpracy",
+          "Dobierać styl kierowania do osoby i zadania",
+          "Wyznaczać cele, delegować i rozliczać z ustaleń",
+          "Dawać informację zwrotną i prowadzić trudne rozmowy",
+          "Reagować na niską wydajność i konflikt w zespole",
+          "Rekrutować, wdrażać i rozwijać pracowników",
+          "Budować dobrą relację z własnym przełożonym",
         ],
       },
       program: {
         tytul: "Co jest w środku",
-        wstep: "28 rozdziałów, tu pogrupowanych tematami. Rozwiń, żeby zobaczyć szczegóły.",
+        wstep:
+          "37 rozdziałów w sześciu częściach, prawie każdy z ćwiczeniem. Rozwiń część, żeby zobaczyć tematy.",
         moduly: [
           {
-            pytanie: "Rola i postawa lidera",
+            pytanie: "1. Rola i rozwój menedżera",
             odpowiedz:
-              "Zarządzanie a przywództwo, style Golemana, zarządzanie sytuacyjne SLII, poziomy przywództwa Maxwella, nastawienie na rozwój, cechy lidera.",
+              "Przejście od specjalisty do przełożonego, zarządzanie a przywództwo, struktura firmy, władza i autorytet, etyka, kompetencje, inteligencja emocjonalna, zarządzanie sobą.",
           },
           {
-            pytanie: "Budowanie zespołu",
+            pytanie: "2. Psychologia człowieka i decyzji",
             odpowiedz:
-              "Exposé szefa i kodeks zespołu, rekrutacja, onboarding, etapy rozwoju zespołu według Tuckmana, role według Belbina.",
+              "Osobowość i sytuacja, błędy poznawcze, mechanizmy obronne i reakcje na krytykę, teorie motywacji, sprawiedliwość w pracy, satysfakcja i zaangażowanie.",
           },
           {
-            pytanie: "Codzienne zarządzanie",
+            pytanie: "3. Komunikacja i style kierowania",
             odpowiedz:
-              "Zarządzanie przez cele, delegowanie, czas i priorytety, prowadzenie spotkań.",
+              "Aktywne słuchanie i asertywność, sześć stylów Golemana, przywództwo sytuacyjne SLII, informacja zwrotna (FUKO, SBI), instruktaż, mentoring i coaching (GROW, OSKAR).",
           },
           {
-            pytanie: "Rozwój ludzi",
+            pytanie: "4. Budowanie i prowadzenie zespołu",
             odpowiedz:
-              "Feedback, motywacja, coaching, mentoring i instruktaż, rozmowa rozwojowa.",
+              "Model Tuckmana, role Belbina, kultura organizacyjna, zaufanie i bezpieczeństwo psychologiczne, exposé szefa i kodeks współpracy, konflikt i negocjacje.",
           },
           {
-            pytanie: "Trudne sytuacje",
+            pytanie: "5. Organizacja pracy i zarządzanie wynikami",
             odpowiedz:
-              "Rozmowa z trudnym pracownikiem, konflikt w zespole, zarządzanie zmianą, zwalnianie.",
+              "Cele (MBO, SMART, KPI, OKR), delegowanie, czas i priorytety, spotkania i rozmowy 1:1, współpraca między działami, rozwiązywanie problemów, zarządzanie zmianą.",
           },
           {
-            pytanie: "Praca nad sobą",
+            pytanie: "6. Zarządzanie ludźmi i relacjami w organizacji",
             odpowiedz:
-              "Inteligencja emocjonalna, zarządzanie sobą, błędy poznawcze i pułapki decyzyjne, droga od managera do lidera.",
+              "Efektywność i niska wydajność, trudne rozmowy, rekrutacja, onboarding i rozwój, rozstanie z pracownikiem, zarządzanie w górę.",
           },
         ],
       },
@@ -359,6 +365,78 @@ export const produkty: Produkt[] = [
         tytul: "Wolisz popracować nad tym na żywo?",
         przycisk: "Zapytaj o szkolenie",
         temat: "szkolenie-zarzadzanie",
+      },
+    },
+  },
+  {
+    slug: "bledy-poznawcze",
+    nazwa: "Błędy poznawcze",
+    kategoria: "ebooki",
+    etykieta: "E-book",
+    opis: "35 mechanizmów, które rządzą decyzjami: Twoimi, Twojego zespołu i Twoich klientów. Jak działają, jak je rozpoznać i jak się przed nimi bronić.",
+    netto: 59,
+    cechy: [
+      ["Format", "PDF na e-mail"],
+      ["Zakres", "35 mechanizmów"],
+      ["Praktyka", "5 checklist i test"],
+      ["Wdrożenie", "Plan na 14 dni"],
+    ],
+    akcja: { typ: "koszyk" },
+    strona: {
+      wstep:
+        "Skrót myślowy, który przy zakupie kawy kosztuje złotówkę, przy decyzji biznesowej potrafi kosztować dziesiątki tysięcy. Takich skrótów nie da się wyłączyć, ale można rozpoznać sytuacje, w których kosztują, i mieć na nie gotową procedurę.",
+      dlaKogo: [
+        "Dla właścicieli firm, którzy decydują o pieniądzach i ludziach",
+        "Dla menedżerów sprzedaży, którzy oceniają zespół i prognozy",
+        "Dla handlowców, którzy chcą uczciwie ułatwiać klientom decyzję",
+        "Dla osób prowadzących e-commerce, które układają ofertę i ceny",
+      ],
+      lista: {
+        tytul: "Co znajdziesz przy każdym mechanizmie",
+        punkty: [
+          "Opis działania i sygnały rozpoznawcze",
+          "Przykład z życia oraz z biznesu i sprzedaży",
+          "Koszt błędu",
+          "Obronę krok po kroku",
+          "Uczciwe zastosowanie, bez manipulacji",
+          "Pytanie kontrolne do własnej decyzji",
+        ],
+      },
+      program: {
+        tytul: "Co jest w środku",
+        wstep: "Cztery części tematyczne i część praktyczna. Rozwiń, żeby zobaczyć tematy.",
+        moduly: [
+          {
+            pytanie: "1. Jak mózg upraszcza informacje",
+            odpowiedz:
+              "Mechanizmy 1–6, między innymi efekt potwierdzenia, heurystyka dostępności, błąd przeżywalności i efekt świeżości.",
+          },
+          {
+            pytanie: "2. Ocena ludzi, siebie i przeszłości",
+            odpowiedz:
+              "Mechanizmy 7–15, między innymi efekt aureoli, błąd atrybucji, efekt Dunninga-Krugera, klątwa wiedzy i ślepa plamka.",
+          },
+          {
+            pytanie: "3. Decyzje, pieniądze i ryzyko",
+            odpowiedz:
+              "Mechanizmy 16–24, między innymi zakotwiczenie, awersja do straty, utopione koszty, błąd planowania i paradoks wyboru.",
+          },
+          {
+            pytanie: "4. Wpływ społeczny, sprzedaż i marketing",
+            odpowiedz:
+              "Mechanizmy 25–35, między innymi społeczny dowód słuszności, niedobór i pilność, wzajemność, autorytet i efekt przynęty.",
+          },
+          {
+            pytanie: "Część praktyczna",
+            odpowiedz:
+              "Audyt własnej decyzji, audyt oferty i procesu sprzedaży, pięć checklist, plan ćwiczeń na 14 dni i test scenariuszowy z kluczem odpowiedzi.",
+          },
+        ],
+      },
+      cta: {
+        tytul: "Stoisz przed ważną decyzją?",
+        przycisk: "Umów konsultację",
+        temat: "konsultacja-biznesowa",
       },
     },
   },

@@ -79,7 +79,7 @@ export const pytania: Pytanie[] = [
       "Zarządzałem sprzedażą i obsługą klienta w Orange, UPC Polska, Link Mobility i Superauto.pl. Dziś odpowiadam za sprzedaż e-commerce w Moris.",
   },
   {
-    pytanie: "Jak dostanę podręcznik po zakupie?",
+    pytanie: "Jak dostanę e-book po zakupie?",
     odpowiedz: "Wysyłam plik PDF na Twój adres e-mail, gdy wpłynie płatność.",
   },
 ];

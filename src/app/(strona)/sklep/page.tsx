@@ -3,7 +3,7 @@ import Oferta from "@/components/Oferta";
 import { Pas, Sekcja, Wezwanie } from "@/components/ui";
 
 const opis =
-  "Konsultacje, szkolenia, podręczniki i narzędzia, które pomagają uporządkować sprzedaż i pracę zespołu.";
+  "Konsultacje, szkolenia, e-booki i narzędzia, które pomagają uporządkować sprzedaż i pracę zespołu.";
 
 export const metadata: Metadata = { title: "Sklep", description: opis };
 

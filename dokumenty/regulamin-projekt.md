@@ -12,7 +12,7 @@
 1. **Klient**: każda osoba, która składa zapytanie lub zawiera umowę ze Sprzedawcą.
 2. **Konsument**: osoba fizyczna, która zawiera umowę niezwiązaną bezpośrednio z jej działalnością gospodarczą lub zawodową.
 3. **Przedsiębiorca na prawach konsumenta**: osoba fizyczna, która zawiera umowę związaną bezpośrednio z jej działalnością gospodarczą, gdy z treści umowy wynika, że nie ma ona dla niej charakteru zawodowego. Postanowienia o Konsumencie w punktach 6–8 stosuje się także do niej w zakresie, w jakim przewiduje to prawo.
-4. **E-book**: podręcznik w pliku PDF, czyli treść cyfrowa niezapisana na nośniku materialnym.
+4. **E-book**: publikacja w pliku PDF, czyli treść cyfrowa niezapisana na nośniku materialnym.
 5. **Usługa**: konsultacja biznesowa lub szkolenie.
 
 ## 3. Korzystanie ze strony

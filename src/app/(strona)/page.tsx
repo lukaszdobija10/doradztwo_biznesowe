@@ -35,7 +35,7 @@ export default function Start() {
         <span
           className={`${KONTENER} flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 text-lg`}
         >
-          <span>Konsultacje, szkolenia, podręczniki i narzędzia</span>
+          <span>Konsultacje, szkolenia, e-booki i narzędzia</span>
           <strong className="underline underline-offset-4">Zobacz całą ofertę</strong>
         </span>
       </Link>
@@ -45,8 +45,8 @@ export default function Start() {
       </Sekcja>
 
       <Sekcja tlo="panel">
-        <Naglowek>Podręczniki i narzędzia</Naglowek>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <Naglowek>E-booki i narzędzia</Naglowek>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {produkty
             .filter((p) => p.kategoria === "ebooki" || p.kategoria === "cyfryzacja")
             .map((p) => (
