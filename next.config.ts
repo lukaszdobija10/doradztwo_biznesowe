@@ -9,6 +9,18 @@ const nextConfig: NextConfig = {
       // Adresy z poprzedniej wersji strony.
       { source: "/crm", destination: "/narzedzia#crm", permanent: false },
       { source: "/tip4me", destination: "/narzedzia#tip4me", permanent: false },
+      ...[
+        "podrecznik-zarzadzania",
+        "podrecznik-sprzedazy",
+        "konsultacja-biznesowa",
+        "szkolenie-zarzadzanie",
+        "szkolenie-sprzedaz",
+      ].map((slug) => ({ source: `/${slug}`, destination: `/sklep/${slug}`, permanent: true })),
+      ...["/blog-list", "/blog-post", "/blog-post:numer(\\d+)"].map((source) => ({
+        source,
+        destination: "/",
+        permanent: false,
+      })),
       // Panel na osobnym serwerze: tutaj nie ma ani bazy, ani logowania.
       ...(panel
         ? ["/panel", "/panel/:sciezka*", "/logowanie", "/api/auth/:sciezka*"].map((source) => ({
