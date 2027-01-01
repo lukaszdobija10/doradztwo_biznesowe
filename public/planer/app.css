@@ -202,6 +202,7 @@ details summary{cursor:pointer;padding-block:12px}details li{align-items:center;
 textarea.pole,input.pole{border:1px solid #b9bcba!important;border-radius:8px!important;padding:11px 14px!important;background:#fff!important}textarea.pole{margin-top:6px;min-height:92px!important}
 .pole:hover{border-color:#767b7e!important}.pole:focus{border-color:var(--grafit)!important;box-shadow:0 0 0 1px var(--grafit)!important}
 #przeglad{scroll-margin-top:16px}
+.czesc{font-size:18px;margin:30px 0 12px;padding-top:18px;border-top:1px solid var(--linia)}
 .uzup{color:var(--szary);margin-right:4px}
 .filtr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 20px;align-items:center;border-top:3px solid var(--grafit);padding-top:20px}
 .typy{display:flex;gap:6px;flex-wrap:wrap}.typy .b{padding-inline:13px}.typy [aria-pressed=true]{background:var(--grafit);border-color:var(--grafit);color:#fff}
@@ -257,7 +258,7 @@ input::placeholder,textarea::placeholder{color:transparent!important}
 .dni article{padding-block:5px!important}.dni ul{margin-top:2px!important}.dni li{display:inline-block;margin:0 12px 0 0}.dni p{margin-top:0!important}
 .nawyk small{display:none}.w-dzien .nawyk{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;font-size:9pt;line-height:1.25}.w-dzien .nawyk li{gap:6px}.dekl{margin-top:8px!important;font-size:11pt}.w-dzien .pyt{margin-top:6px!important}.w-dzien .skala button{height:28px;min-width:28px}.w-dzien .lista .maly{display:none}
 .pyt+.pyt{margin-top:10px}.slupki>div{min-height:24px}.slupki i{height:10px}.skala button{height:30px}.prio .dwa.rowne{grid-template-columns:1.5fr 1fr!important}.obszary{grid-template-columns:1fr 1fr;gap:0 8mm}.misja{padding-block:8px 6px}.w-rok .zdanie textarea{font-size:11pt}.zwij:not([open]){display:none}.deklaracja{padding:14px 16px 10px}.deklaracja textarea{font-size:11pt}.miejsca{grid-template-columns:repeat(4,1fr)}.miejsca .ptak{margin-top:4px}.rokkal{grid-template-columns:repeat(4,1fr);gap:14px 18px}.mini{font-size:8pt}.mini a{padding:1px 0}.kr .odo{width:104px}
-.w-nawyki>section:last-child,.filtr,.uzup,#przeglad>.uwaga{display:none}.pytania{grid-template-columns:1fr 1fr;gap:10px 18px}textarea.pole{min-height:24mm!important;padding:4px 8px!important}#przeglad{break-before:page}#przeglad>.pyt .pole{min-height:60mm!important}.wniosek{break-inside:auto;padding:10px 0}mark{background:none}
+.w-nawyki>section:last-child,.filtr,.uzup,#przeglad>.uwaga{display:none}.pytania{grid-template-columns:1fr 1fr;gap:10px 18px}textarea.pole{min-height:24mm!important;padding:4px 8px!important}#przeglad{break-before:page}.czesc{margin:8px 0 4px;padding-top:6px}.w-tydzien textarea.pole{min-height:19mm!important}.w-tydzien #przeglad>.pyt .pole{min-height:36mm!important}#przeglad>.pyt .pole{min-height:60mm!important}.wniosek{break-inside:auto;padding:10px 0}mark{background:none}
 .tab thead th{background:none!important;color:var(--grafit)!important;border-bottom:1.5px solid var(--grafit)}
 .siatka th[scope],.siatka thead th{position:static}.siatka thead th{min-width:0}.siatka th[scope]{min-width:42mm}
 }

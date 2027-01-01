@@ -136,7 +136,8 @@ function ask(key, path, label, ph, rows = 2) { return h('label', { class: 'pyt' 
 function review(type, title, side, ...top) {
   const key = type === 'week' ? 'week-' + P.week(V.d) : type === 'month' ? 'month-' + P.ym(V.d) : type === 'quarter' ? 'quarter-' + P.quarter(V.d) : 'year-' + P.year(V.d);
   const pole = ([g, f, q], rows, ph) => h('label', { class: 'pyt' }, h('span', {}, q), area(key, [g, f], { ph, label: q, rows, class: 'pole' }));
-  const e = sec(title, side, top, h('div', { class: 'pytania' }, P.REVIEWS[type].filter(x => x[1] !== 'note').map(x => pole(x, 3, 'Zapisz wniosek…'))),
+  const czesci = []; P.REVIEWS[type].filter(x => x[1] !== 'note').forEach(x => { if (x[3] || !czesci.length) czesci.push([x[3], []]); czesci[czesci.length - 1][1].push(x); });
+  const e = sec(title, side, top, czesci.map(([t, l]) => [t && h('h3', { class: 'czesc' }, t), h('div', { class: 'pytania' }, l.map(x => pole(x, 3, 'Zapisz wniosek…')))]),
     P.REVIEWS[type].filter(x => x[1] === 'note').map(x => pole(x, 6, 'Ustalenia, liczby, pomysły, wszystko, do czego warto wrócić')),
     h('p', { class: 'uwaga' }, 'Zapisuje się automatycznie. ', h('a', { href: '#wnioski' }, 'Zobacz wszystkie wnioski')));
   e.id = 'przeglad'; return e;
@@ -331,7 +332,7 @@ function dayView() {
           h('div', {}, ag.filter(c => Math.floor(P.hm(c.time) / 60) === x).map(c => h('span', { class: 'stale' }, h('b', {}, c.time), ' ' + c.name + ', ' + c.min + ' min')), inp(key, ['plan', x, 't'], { label: 'Plan na ' + x + ':00' })),
           sel(key, ['plan', x, 'c'], P.CATS, { empty: 'Kategoria', label: 'Kategoria godziny ' + x + ':00', class: 'maly' })))))),
       h('aside', {},
-        sec('Check-in', null, h('div', { class: 'pyt' }, h('span', {}, 'Poziom energii'), rate(key, ['energy'], 5, 'Energia')), ask(key, ['checkin', 'decision'], 'Jaką decyzję dziś podejmę?', '', 1), ask(key, ['checkin', 'delegate'], 'Co oddam zespołowi i komu?', '', 1)),
+        sec('Check-in', null, h('div', { class: 'pyt' }, h('span', {}, 'Poziom energii'), rate(key, ['energy'], 5, 'Energia')), ask(key, ['checkin', 'decision'], 'Jaką decyzję dziś podejmę?', '', 1)),
         sec('Nawyki', h('a', { href: hashOf('nawyki', s) }, 'Cały miesiąc'), habits.length ? h('ul', { class: 'lista nawyk' }, habits.map(x => h('li', {}, check(key, ['habits', x.id], x.name, { disabled: s > today }), h('label', { for: fid(key, ['habits', x.id]) }, x.name, h('small', {}, x.cue))))) : h('p', { class: 'pusto' }, 'Na ten dzień nie zaplanowano nawyków.')),
         sec('Notatki', null, area(key, ['notes'], { label: 'Notatki', rows: 4, ph: 'Ustalenia, pomysły, numery spraw' })),
         sec('Zamknięcie dnia', null, ask(key, ['close', 'win'], 'Co obiecałem sobie dziś i dotrzymałem?', '', 1), ask(key, ['close', 'lesson'], 'Co jutro zrobię inaczej?', '', 1),
@@ -369,7 +370,7 @@ function weekView() {
   return [
     head('Tydzień ' + +wk.slice(6), dateLong(days[0]).replace(/ \d{4}$/, '') + ' – ' + dateLong(days[6]), 'tydzień'),
     zdanie(key, ['focus'], 'Sens tego tygodnia w jednym zdaniu', 'Po czym w piątek poznam, że to był dobry tydzień?'), cascade(3),
-    sec('Trzy rezultaty tygodnia', h('small', {}, 'Rezultat, nie czynność'), h('ul', { class: 'lista duza' }, w.items.map((it, i) => h('li', { class: it.done ? 'zrob' : '' }, check(key, ['items', it.id, 'done'], 'Osiągnięty: ' + (it.name || 'rezultat ' + (i + 1))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { ph: 'Rezultat ' + (i + 1), label: 'Rezultat tygodnia ' + (i + 1), single: 1 }), prop(key, it)),
+    sec('Trzy rezultaty tygodnia', null, h('ul', { class: 'lista duza' }, w.items.map((it, i) => h('li', { class: it.done ? 'zrob' : '' }, check(key, ['items', it.id, 'done'], 'Osiągnięty: ' + (it.name || 'rezultat ' + (i + 1))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { ph: 'Rezultat ' + (i + 1), label: 'Rezultat tygodnia ' + (i + 1), single: 1 }), prop(key, it)),
       sel(key, ['items', it.id, 'q'], Q, { empty: 'bez priorytetu kwartału', label: 'Priorytet kwartału', class: 'maly' }))))),
     sec('Siedem dni', null, h('div', { class: 'dni' }, days.map(s => {
       const k = 'day-' + s, ag = P.agenda(prof, s), d = doc(k), hol = P.holiday(s), hb = prof.habits.filter(x => P.due(x, s)), ok = hb.filter(x => d.habits[x.id]).length, tk = [...d.top.slice(1), ...d.tasks].filter(x => x.name);
