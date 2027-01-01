@@ -68,15 +68,13 @@ export async function zapiszNotatkeZamowienia(id: number, form: FormData) {
  */
 export async function usunZamowienie(id: number) {
   await wymagajUzytkownika();
+  const zam = await prisma.zamowienie.findUnique({ where: { id }, select: { stripeSesja: true } });
+  // Prefiks sprawdzamy tutaj: warunek LIKE w DELETE kończył się na serwerze błędem.
+  const testowe = zam?.stripeSesja?.startsWith("cs_test_");
   const { count } = await prisma.zamowienie.deleteMany({
-    where: {
-      id,
-      OR: [
-        { oplaconeO: null, rodzaj: "ZAPYTANIE" },
-        { oplaconeO: null, status: "ANULOWANE" },
-        { stripeSesja: { startsWith: "cs_test_" } },
-      ],
-    },
+    where: testowe
+      ? { id }
+      : { id, oplaconeO: null, OR: [{ rodzaj: "ZAPYTANIE" }, { status: "ANULOWANE" }] },
   });
   odswiez();
   if (count) redirect("/panel/zamowienia");
