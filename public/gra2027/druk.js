@@ -1,6 +1,7 @@
 // PDF z podsumowaniem sesji. Powstaje w przeglądarce, więc notatki nie trafiają
 // na serwer. Litery to Roboto (druk-400.ttf, druk-700.ttf), a druk.json mówi,
 // który znak ma jaki numer w foncie i jaką szerokość.
+// Z tego samego modułu korzysta planer (podsumowanie roku w public/planer/app.js).
 const B = "/gra2027/";
 const W = 595.28, H = 841.89, L = 57, DOL = 74, SZER = W - 2 * L;
 const GRAFIT = "0.114 0.118 0.125", SZARY = "0.369 0.384 0.4", LIMONKA = "0.667 0.859 0.09", LINIA = "0.851 0.851 0.839";

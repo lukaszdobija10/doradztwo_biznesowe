@@ -82,7 +82,7 @@ P.LEVELS = { zbadaj: 'Zbadaj i przedstaw opcje', rekomenduj: 'Zarekomenduj, ja d
    kopii, który wczytuje się w Fundamencie. */
 P.defaults = {
   profile: () => ({ start: '08:00', end: '16:00', planFrom: 7, planTo: 20, direction: '', commitments: [], habits: [] }),
-  year: () => ({ focus: '', mozliwosci: '', deklaracja: [], before: {}, misje: {}, goals: [], kurs: {}, podroze: [], postawa: [], stop: ['', '', ''], ratings: {}, review: {} }),
+  year: () => ({ focus: '', mozliwosci: '', deklaracja: [], before: {}, misje: {}, goals: [], podroze: [], postawa: [], stop: ['', '', ''], ratings: {}, review: {} }),
   quarter: () => ({ focus: '', items: [], review: {} }),
   month: () => ({ focus: '', review: {}, ratings: {}, next: ['', '', ''] }),
   week: () => ({ focus: '', items: [1,2,3].map(i => ({ id: 'w' + i, name: '' })), deleg: [], review: {} }),

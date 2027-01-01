@@ -26,6 +26,8 @@ const dateLong = s => { const d = P.date(s); return d.getDate() + ' ' + P.MIES_D
 const dateShort = s => { const d = P.date(s); return d.getDate() + ' ' + P.MIES_S[d.getMonth()]; };
 const monthName = ym => P.MIES[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
 
+const WERSJA = ((document.currentScript || {}).src || '').split('?')[1] || '';
+
 /* ---------- Dane i zapis ---------- */
 const S = { docs: {}, years: {}, adapter: null, timer: 0, status: 'ok' };
 const PEND = () => 'ld-planer-czeka-' + (S.adapter.user || '');
@@ -285,9 +287,9 @@ function renderBar() {
 }
 
 /* ---------- Nagłówek widoku i kaskada ---------- */
-function head(title, sub, labels) {
+function head(title, sub, labels, ...wiecej) {
   return h('header', { class: 'glowa' }, h('div', {}, h('h1', {}, title), sub && h('p', {}, sub)),
-    labels && h('div', { class: 'nawig' }, btn('‹', () => shift(-1), 'b strz', 'Poprzedni ' + labels), btn('Dziś', () => go(V.view, P.today()), 'b'), btn('›', () => shift(1), 'b strz', 'Następny ' + labels), btn('Drukuj', () => window.print(), 'b druk')));
+    labels && h('div', { class: 'nawig' }, btn('‹', () => shift(-1), 'b strz', 'Poprzedni ' + labels), btn('Dziś', () => go(V.view, P.today()), 'b'), btn('›', () => shift(1), 'b strz', 'Następny ' + labels), btn('Drukuj', () => window.print(), 'b druk'), wiecej));
 }
 function zdanie(key, path, label, ph) {
   const o = doc(key), pr = key.startsWith('quarter') && o.focusProp;
@@ -426,31 +428,49 @@ function quarterView() {
 /* ---------- Rok ---------- */
 /* Rok trzyma kierunek, nie wyniki: jedna misja, deklaracja i intencje w obszarach życia. Osobiste treści są wyłącznie
    w bazie. Intencje zostają w polu „goals”, bo wskazują na nie priorytety kwartałów; dawne mierniki są w karcie, tylko ich nie pokazujemy. */
-const KURS = { ok: 'na kursie', kor: 'do korekty' };
-/* Linia prosta z czterema punktami: kolejne kliknięcia to „na kursie”, „do korekty” i brak oceny. */
-function kurs(key, a, nazwa, y) {
-  const k = (doc(key).kurs || {})[a] || {}, t = P.today();
-  return h('div', { class: 'kurs', role: 'group', 'aria-label': 'Kurs w kwartałach: ' + nazwa }, [1,2,3,4].map(q => {
-    const s = k[q], opis = 'Kwartał ' + q + ': ' + (KURS[s] || 'bez oceny');
-    return h('button', { type: 'button', id: fid(key, ['kurs', a, q]), class: s || null, title: opis, 'aria-label': opis, disabled: P.quarterDays(y + '-Q' + q)[0] > t, onclick: () => { put(key, ['kurs', a, q], s === 'ok' ? 'kor' : s ? undefined : 'ok'); render(); } }, h('i'), h('small', {}, 'Kw. ' + q));
-  }));
+function yearStats(y) {
+  const pr = [1,2,3,4].flatMap(n => doc('quarter-' + y + '-Q' + n).items).map(P.itemProgress).filter(x => x !== null), today = P.today(), dni = P.yearDays(y);
+  const wi = Object.keys(S.docs).filter(k => k.startsWith('week-' + y)).flatMap(k => S.docs[k].data.items).filter(i => i.name);
+  const hb = doc('profile').habits.filter(x => x.name).map(x => ({ name: x.name, until: x.until, ...P.habitRate(x, dni, getDay, today) })), due = hb.reduce((n, x) => n + x.due, 0);
+  return { hb, liczby: [[pr.length ? pct(pr.reduce((a, b) => a + b, 0) / pr.length) : '–', 'realizacji priorytetów'], [wi.length ? wi.filter(x => x.done).length + ' z ' + wi.length : '–', 'rezultatów tygodniowych'], [due ? pct(hb.reduce((n, x) => n + x.done, 0) / due) : '–', 'realizacji nawyków']] };
+}
+const MOZLIWOSCI = 'Jakie nowe, ekscytujące możliwości otworzą się przede mną, jeśli…';
+/* PDF składa moduł kart /gra2027 w przeglądarce, więc treści nie trafiają na serwer. Puste pola są pomijane. */
+function yearPdf(y) {
+  const d = doc('year-' + y), st = yearStats(y), nazwy = l => l.map(x => x.name).filter(Boolean), lista = l => nazwy(l).map(x => '• ' + x).join('\n'), pola = l => l.filter(x => x[1] && String(x[1]).trim());
+  const odp = (typ, przed) => P.REVIEWS[typ].map(([g, f, q]) => [przed + q, (d[g] || {})[f]]), byl = d.podroze.filter(x => x.done), plan = d.podroze.filter(x => !x.done);
+  const miejsca = [[byl, 'Odwiedzone: '], [plan, 'Przede mną: ']].map(([l, t]) => nazwy(l).length ? t + nazwy(l).join(', ') : '').filter(Boolean).join('\n');
+  const okresy = P.insights(Object.fromEntries(Object.keys(S.docs).filter(k => k.startsWith('quarter-' + y) || k.startsWith('month-' + y)).map(k => [k, S.docs[k].data]))).reverse();
+  return { tytul: 'Podsumowanie roku ' + y, meta: dateLong(P.today()), osoby: [
+    ['', [['Moja misja', d.focus], [MOZLIWOSCI, d.mozliwosci], ['Moja deklaracja', lista(d.deklaracja)],
+      ...Object.entries(P.AREAS).map(([a, n]) => ['Moje intencje: ' + n.toLowerCase(), [...Object.keys(d.misje).filter(k => P.area(k) === a).map(k => d.misje[k]), lista(d.goals.filter(g => P.area(g.area) === a))].filter(Boolean).join('\n')]),
+      ['Podróże', miejsca], ['Rutyny', st.hb.filter(x => !x.until).map(x => '• ' + x.name + (x.due ? ': ' + pct(x.done / x.due) : '')).join('\n')], ['Czego w tym roku nie robię', lista(d.stop.map(name => ({ name })))]]],
+    ['Wnioski z roku', [['Rok w liczbach', st.liczby.filter(x => x[0] !== '–').map(x => '• ' + x[0] + ' ' + x[1]).join('\n')], ...odp('year', ''), ...odp('before', 'Bilans ' + (y - 1) + ': ')]],
+    ['Wnioski z kwartałów i miesięcy', okresy.flatMap(e => e.qa.map(([q, t]) => [wTytul(e) + ': ' + q, t]))]
+  ].map(([nazwa, p]) => ({ nazwa, pola: pola(p), notatki: [] })).filter((o, i) => !i || o.pola.length) };
+}
+async function savePdf(y, e) {
+  const b = e.currentTarget; b.disabled = true; toast('Przygotowuję PDF…');
+  try {
+    const m = await import('/gra2027/druk.js?' + WERSJA), zloz = await m.przygotuj();
+    await S.adapter.download('podsumowanie-roku-' + y + '.pdf', zloz(yearPdf(y)), 'application/pdf'); toast('Pobrano podsumowanie roku ' + y + '.');
+  } catch (x) { toast('Nie udało się przygotować PDF. Sprawdź połączenie i spróbuj ponownie.'); }
+  b.disabled = false;
 }
 function yearView() {
-  const y = P.year(V.d), key = 'year-' + y, d = doc(key), qs = [1,2,3,4].map(n => doc('quarter-' + y + '-Q' + n)), prev = peek('year-' + (y - 1)), today = P.today();
+  const y = P.year(V.d), key = 'year-' + y, d = doc(key), prev = peek('year-' + (y - 1)), today = P.today();
   const months = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0')), sat = Object.entries(P.holidays(y)).filter(([s]) => P.dow(s) === 6), prof = doc('profile');
-  const hb = prof.habits.filter(x => x.name).map(x => P.habitRate(x, P.yearDays(y), getDay, today)), due = hb.reduce((n, x) => n + x.due, 0);
-  const wi = Object.keys(S.docs).filter(k => k.startsWith('week-' + y)).flatMap(k => S.docs[k].data.items).filter(i => i.name);
-  const pr = qs.flatMap(q => q.items).map(P.itemProgress).filter(x => x !== null), misje = d.misje, rut = prof.habits.filter(x => x.name && !x.until);
+  const misje = d.misje, rut = prof.habits.filter(x => x.name && !x.until), pdf = () => btn('Pobierz PDF', e => savePdf(y, e), 'b');
   const POLA = ['focus', 'mozliwosci', 'deklaracja', 'misje', 'goals', 'podroze', 'postawa'], ma = x => POLA.some(f => typeof x[f] === 'string' ? x[f] : Object.keys(x[f] || {}).length);
   const przenies = () => { const n = doc(key); POLA.forEach(f => { if (prev[f] !== undefined) n[f] = P.clone(prev[f]); }); n.goals.forEach(g => ['measure', 'unit', 'base', 'now', 'target'].forEach(f => delete g[f])); touch(key); render(); };
   return [
-    head('Rok ' + y, pl(P.yearDays(y).filter(P.isWork).length - sat.length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'rok'),
+    head('Rok ' + y, pl(P.yearDays(y).filter(P.isWork).length - sat.length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'rok', pdf()),
     !ma(d) && prev && ma(prev) && btn('Przenieś misję, deklarację i intencje z ' + (y - 1), przenies, 'b glowny'),
     zdanie(key, ['focus'], 'Moja misja', 'Kim jestem i dokąd zmierzam?'),
-    h('label', { class: 'pyt mozl' }, h('span', {}, 'Jakie nowe, ekscytujące możliwości otworzą się przede mną, jeśli…'), area(key, ['mozliwosci'], { ph: 'Dokończ zdanie', label: 'Nowe możliwości', rows: 2, class: 'pole' })),
+    h('label', { class: 'pyt mozl' }, h('span', {}, MOZLIWOSCI), area(key, ['mozliwosci'], { ph: 'Dokończ zdanie', label: 'Nowe możliwości', rows: 2, class: 'pole' })),
     h('section', { class: 'deklaracja' }, h('h2', {}, 'Moja deklaracja'), zdania(key, ['deklaracja'], 'Zdanie deklaracji', 'Jestem…', 'Dodaj zdanie')),
-    sec('Moje intencje', h('small', {}, 'Punkt na linii: na kursie. Punkt pod linią: do korekty.'),
-      Object.entries(P.AREAS).map(([a, n]) => h('article', { class: 'misja' }, h('div', {}, h('h3', {}, n), kurs(key, a, n, y)), h('div', {},
+    sec('Moje intencje', null, h('div', { class: 'obszary' },
+      Object.entries(P.AREAS).map(([a, n]) => h('article', { class: 'misja' }, h('h3', {}, n),
         [a, ...Object.keys(misje).filter(k => k !== a && !P.AREAS[k] && P.area(k) === a && misje[k])].map(k => area(key, ['misje', k], { ph: 'Jestem…', label: 'Kim jestem w obszarze: ' + n, single: 1, class: 'tresc' })),
         zdania(key, ['goals'], 'Intencja: ' + n, 'Co tworzę, mam lub robię', 'Dodaj intencję', { tylko: g => P.area(g.area) === a, item: () => ({ area: a, name: '' }), po: g => g.znak && h('small', {}, 'Poznam to po tym, że ' + g.znak) }))))),
     sec('Podróże', h('small', {}, 'Zaznacz odwiedzone'), zdania(key, ['podroze'], 'Miejsce', 'Miejsce', 'Dodaj miejsce', { class: 'miejsca', przed: x => check(key, ['podroze', x.id, 'done'], 'Odwiedzone: ' + x.name) })),
@@ -461,7 +481,7 @@ function yearView() {
     zwijane('bilans', 'bilans', 'Bilans ' + (y - 1) + ' i ocena obszarów', false,
       h('div', { class: 'pytania' }, P.REVIEWS.before.map(([g, f, q]) => h('label', { class: 'pyt' }, h('span', {}, q), area(key, [g, f], { ph: 'Zapisz wniosek…', label: q, rows: 3, class: 'pole' })))),
       h('div', { class: 'dwa rowne' }, [['0', 'Początek roku', 'początek'], ['1', 'Koniec roku', 'koniec']].map(([x, t, l]) => sec(t, h('small', {}, '1 słabo, 5 bardzo dobrze'), Object.entries(P.AREAS).map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['ratings', k + x], 5, n + ', ' + l))))))),
-    review('year', 'Podsumowanie roku ' + y, h('small', {}, 'Grudzień'), h('div', { class: 'liczby male' }, fig(pr.length ? pct(pr.reduce((a, b) => a + b, 0) / pr.length) : '–', 'realizacji priorytetów'), fig(wi.length ? wi.filter(x => x.done).length + ' z ' + wi.length : '–', 'rezultatów tygodniowych'), fig(due ? pct(hb.reduce((n, x) => n + x.done, 0) / due) : '–', 'realizacji nawyków'))),
+    review('year', 'Podsumowanie roku ' + y, pdf(), h('div', { class: 'liczby male' }, yearStats(y).liczby.map(x => fig(...x)))),
   ];
 }
 
@@ -540,7 +560,7 @@ function analysis() {
   r.push([b.outside / 60 <= 8, hrs(b.outside) + ' tygodniowo poza godzinami pracy', b.outside / 60 <= 8 ? 'Poniżej przyjętego progu 8 h. Pilnuj, aby w tygodniu pozostał jeden dzień całkowicie wolny.' : 'Przyjęty próg to 8 h. Ogranicz liczbę zobowiązań wieczornych i weekendowych.']);
   Object.entries(cl).forEach(([k, d]) => r.push([false, pl(d.length, 'zbieg terminów', 'zbiegi terminów', 'zbiegów terminów') + ' do końca ' + y, k + ': ' + d.map(dateShort).join(', ') + '. W te dni połącz spotkania lub przesuń jedno.']));
   r.push([!!yd.focus, yd.focus ? 'Misja jest zapisana' : 'Brak misji', yd.focus ? 'Widzisz ją na stronie każdego dnia, tygodnia, miesiąca i kwartału.' : 'Jedno zdanie o tym, kim jesteś i dokąd zmierzasz, ułatwia decyzję, czemu powiedzieć „nie”.', hashOf('rok', V.d)]);
-  r.push([misje === wszystkie, misje + ' z ' + wszystkie + ' obszarów życia ma zapisaną intencję', misje === wszystkie ? 'Raz na kwartał zaznacz na linii, czy trzymasz kurs.' : 'Zacznij zdanie od „Jestem…”.', hashOf('rok', V.d)]);
+  r.push([misje === wszystkie, misje + ' z ' + wszystkie + ' obszarów życia ma zapisaną intencję', misje === wszystkie ? 'Wracaj do nich raz na kwartał i sprawdzaj, czy trzymasz kierunek.' : 'Zacznij zdanie od „Jestem…”.', hashOf('rok', V.d)]);
   if (noQ.length) r.push([false, pl(noQ.length, 'intencja', 'intencje', 'intencji') + ' bez priorytetu w żadnym kwartale', noQ.map(g => g.name).join('; ') + '.', hashOf('kwartal', V.d)]);
   r.push([act <= 5, pl(act, 'aktywny nawyk', 'aktywne nawyki', 'aktywnych nawyków'), act <= 5 ? 'Liczba możliwa do utrzymania.' : 'Przy większej liczbie spada regularność. Zostaw pięć najważniejszych.']);
   return { r, b, all };

@@ -11,14 +11,15 @@ import { pobierzUzytkownika } from "@/lib/sesja";
  * arkusz stylów na całą szerokość okna i nie miesza się z Tailwindem.
  * Interfejs leży w public/planer, dane pobiera z /api/planer.
  */
-const PLIKI = ["app.css", "core.js", "app.js", "start.js"];
+// Moduł PDF jest wspólny z kartami /gra2027.
+const PLIKI = ["planer/app.css", "planer/core.js", "planer/app.js", "planer/start.js", "gra2027/druk.js"];
 
 // Skrót treści w adresie sprawia, że po wdrożeniu CDN Hostingera i przeglądarka
 // nie podadzą starej wersji plików.
 let wersja: Promise<string> | undefined;
 const policzWersje = async () => {
   const skrot = createHash("sha256");
-  for (const plik of PLIKI) skrot.update(await readFile(path.join(process.cwd(), "public", "planer", plik)));
+  for (const plik of PLIKI) skrot.update(await readFile(path.join(process.cwd(), "public", plik)));
   return skrot.digest("hex").slice(0, 12);
 };
 
