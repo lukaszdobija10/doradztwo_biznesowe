@@ -21,7 +21,7 @@ Prisma 7 + MySQL/MariaDB · Auth.js v5 (logowanie Google)
 
 - `src/app/(strona)/` — część publiczna: `/`, `/o-mnie`, `/sklep`, `/sklep/[slug]`, `/narzedzia`, `/kontakt`, `/koszyk`
 - `src/app/panel/` — część prywatna: zamówienia
-- `src/app/planer`, `src/app/api/planer`, `public/planer/` — planer roczny: dokument za logowaniem, zapis i interfejs (bez Reacta). Kod w `public/` jest jawny, więc osobiste cele trzymaj w bazie, nie w plikach
+- `src/app/planer`, `src/app/api/planer`, `public/planer/` — planer roczny: dokument za logowaniem, zapis i interfejs (bez Reacta). Kod w `public/` jest jawny, więc osobiste cele trzymaj w bazie, nie w plikach. Pytania do podsumowań: `P.REVIEWS` w `core.js`
 - `src/app/(strona)/zamowienie/[token]` — strona zamówienia dla klienta
 - `src/app/api/stripe/webhook` — powiadomienia o płatnościach
 - `src/app/logowanie/` — ekran logowania Google

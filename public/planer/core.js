@@ -194,6 +194,36 @@ P.kpiDone = (k, upTo) => { /* plan i wykonanie tylko z miesięcy, które mają o
   return n && p ? a / p : null;
 };
 
+/* ---------- Podsumowania i archiwum wniosków ---------- */
+/* Jedno źródło pytań: formularze w widokach i archiwum „Wnioski” czytają tę samą listę. */
+P.REVIEWS = {
+  week: [['review', 'wyniki', 'Jaki wynik osiągnęliśmy i z czego wynika?'], ['review', 'decyzje', 'Jaką decyzję podjąłem lub odłożyłem?'], ['review', 'lider', 'Które moje zachowanie pomogło zespołowi, a które przeszkodziło?'], ['review', 'zespol', 'Co wróciło do mnie, choć zespół mógł rozstrzygnąć to sam?'], ['review', 'stop', 'Co zabrało czas i nie dało rezultatu?'], ['review', 'next', 'Co ma pierwszeństwo w przyszłym tygodniu?'], ['review', 'note', 'Notatka']],
+  month: [['review', 'wins', 'Co miało największy wpływ na wynik?'], ['review', 'miss', 'Czego nie osiągnęliśmy i jaka jest przyczyna źródłowa?'], ['review', 'stuck', 'Gdzie utknęły decyzje i kto je podejmie?'], ['review', 'people', 'Kto w zespole zrobił postęp, a kto potrzebuje wsparcia?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym miesiącu?'], ['review', 'decision', 'Jaki wynik ma pierwszeństwo w kolejnym miesiącu?'], ['review', 'note', 'Notatka']],
+  quarter: [['review', 'result', 'Który priorytet przyniósł najwięcej i skąd to wiadomo?'], ['review', 'keep', 'Co kontynuuję?'], ['review', 'stop', 'Co kończę?'], ['review', 'start', 'Co zaczynam?'], ['review', 'proof', 'Dowód na najwyższą i najniższą ocenę'], ['review', 'note', 'Notatka']],
+  year: [['review', 'impact', 'Które działanie miało największy wpływ na wynik roku?'], ['review', 'wins', 'Z czego jestem najbardziej zadowolony?'], ['review', 'miss', 'Który cel nie został osiągnięty i dlaczego?'], ['review', 'lider', 'Co zmieniło się w moim sposobie prowadzenia zespołu?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym roku?'], ['review', 'next', 'Co przenoszę na kolejny rok?'], ['review', 'note', 'Notatka']],
+  before: [['before', 'wins', 'Które trzy działania dały największy rezultat?'], ['before', 'cost', 'Co zabrało najwięcej czasu bez rezultatu?'], ['before', 'lesson', 'Czego nauczył mnie ten rok jako lidera?']],
+  day: [['checkin', 'decision', 'Jaką decyzję dziś podejmę?'], ['checkin', 'delegate', 'Co oddam zespołowi i komu?'], ['close', 'win', 'Co obiecałem sobie dziś i dotrzymałem?'], ['close', 'lesson', 'Co jutro zrobię inaczej?'], ['', 'notes', 'Notatki']]
+};
+/* Wielkość liter i polskie znaki nie mają znaczenia, a długość tekstu zostaje ta sama. */
+P.fold = s => String(s).replace(/[^\x00-\x7f]/g, c => c === 'ł' || c === 'Ł' ? 'l' : c.normalize('NFD')[0]).replace(/[A-Z]/g, c => c.toLowerCase());
+/* Wypełnione karty od najnowszej; przy tym samym końcu okresu najpierw rok, potem kwartał, miesiąc i tydzień. */
+P.insights = docs => {
+  const out = [], rank = { year: 0, quarter: 1, month: 2, week: 3, day: 4, before: 5 };
+  const put = (type, key, a, b, data) => {
+    const qa = P.REVIEWS[type].map(([g, f, q]) => [q, String((g ? (data[g] || {})[f] : data[f]) || '').trim()]).filter(x => x[1]);
+    if (qa.length) out.push({ type, key, from: a, to: b, score: type === 'week' ? data.score || 0 : 0, qa });
+  };
+  for (const key in docs) {
+    const d = docs[key], i = key.indexOf('-'), t = key.slice(0, i), a = key.slice(i + 1);
+    if (t === 'day') put(t, key, a, a, d);
+    else if (t === 'week') put(t, key, P.weekDays(a)[0], P.weekDays(a)[6], d);
+    else if (t === 'month') put(t, key, P.monthDays(a)[0], P.monthDays(a).pop(), d);
+    else if (t === 'quarter') put(t, key, P.quarterDays(a)[0], P.quarterDays(a).pop(), d);
+    else if (t === 'year') { put(t, key, a + '-01-01', a + '-12-31', d); put('before', key, (a - 1) + '-01-01', (a - 1) + '-12-31', d); }
+  }
+  return out.sort((x, y) => x.to < y.to ? 1 : x.to > y.to ? -1 : rank[x.type] - rank[y.type]);
+};
+
 /* ---------- Scalanie zmian z dwóch urządzeń ---------- */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), isO = x => x && typeof x === 'object' && !Array.isArray(x);
 const ids = x => Array.isArray(x) && x.every(i => isO(i) && i.id);
