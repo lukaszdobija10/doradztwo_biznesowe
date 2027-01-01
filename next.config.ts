@@ -4,6 +4,19 @@ const panel = process.env.PANEL_URL?.replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
   expireTime: 120,
+  async headers() {
+    return [
+      {
+        // Karty leżą pod /gra2027 (bez ukośnika), a skrypt pod /gra2027/sw.js:
+        // bez tego nagłówka przeglądarka nie pozwoli mu obsłużyć strony.
+        source: "/gra2027/sw.js",
+        headers: [
+          { key: "Service-Worker-Allowed", value: "/gra2027" },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       // Adresy z poprzedniej wersji strony.
