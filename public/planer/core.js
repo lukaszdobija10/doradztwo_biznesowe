@@ -196,17 +196,35 @@ P.krProgress = k => P.num(k.target) === null ? (k.done ? 1 : 0) : (P.span(k.star
 P.itemProgress = it => { const k = (it.krs || []).filter(x => x.name); return k.length ? k.reduce((n, x) => n + P.krProgress(x), 0) / k.length : null; };
 
 /* ---------- Podsumowania i archiwum wniosków ---------- */
-/* Jedno źródło pytań: formularze w widokach i archiwum „Wnioski” czytają tę samą listę. Czwarty element otwiera
-   nową część formularza. Pytanie usunięte z formularza zostaje tutaj, jeśli dawne odpowiedzi mają być widoczne w archiwum. */
+/* Jedno źródło pytań: formularze w widokach i archiwum „Wnioski” czytają tę samą listę.
+   Wpis: [grupa, pole, pytanie, część, dawne]. Każde podsumowanie ma te same trzy refleksje i plan na kolejny okres.
+   Pytanie „dawne” zniknęło z formularza, ale jeśli ma zapisaną odpowiedź, nadal ją widać i można ją zmienić. */
+P.REFLEKSJE = ['Refleksja osobista', 'Refleksja zawodowa', 'Leadership'];
+const czesc = (nazwa, ...p) => p.map(([f, q, dawne]) => ['review', f, q, nazwa, dawne]);
+const pytania = (osobista, zawodowa, leadership, dalej, plan) => [...czesc(P.REFLEKSJE[0], ...osobista), ...czesc(P.REFLEKSJE[1], ...zawodowa), ...czesc(P.REFLEKSJE[2], ...leadership), ...czesc(dalej, ...plan), ['review', 'note', 'Notatka']];
 P.REVIEWS = {
-  week: [['review', 'wyniki', 'Jaki wynik osiągnęliśmy i z czego wynika?', 'Praca'], ['review', 'decyzje', 'Jaką decyzję podjąłem lub odłożyłem?'], ['review', 'lider', 'Które moje zachowanie pomogło zespołowi, a które przeszkodziło?'], ['review', 'zespol', 'Co wróciło do mnie, choć zespół mógł rozstrzygnąć to sam?'],
-    ['review', 'duma', 'Z czego jestem dumny i za co jestem wdzięczny?', 'Refleksja osobista'], ['review', 'slowo', 'Które słowo dane sobie dotrzymałem, a którego nie?'], ['review', 'energia', 'Jak zadbałem o ciało, energię i spokój?'], ['review', 'bliscy', 'Jak byłem obecny dla rodziny i przyjaciół?'],
-    ['review', 'stop', 'Co zabrało czas i nie dało rezultatu?', 'Przed kolejnym tygodniem'], ['review', 'next', 'Co ma pierwszeństwo w przyszłym tygodniu?'], ['review', 'note', 'Notatka']],
-  month: [['review', 'wins', 'Co miało największy wpływ na wynik?'], ['review', 'miss', 'Czego nie osiągnęliśmy i jaka jest przyczyna źródłowa?'], ['review', 'stuck', 'Gdzie utknęły decyzje i kto je podejmie?'], ['review', 'people', 'Kto w zespole zrobił postęp, a kto potrzebuje wsparcia?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym miesiącu?'], ['review', 'decision', 'Jaki wynik ma pierwszeństwo w kolejnym miesiącu?'], ['review', 'note', 'Notatka']],
-  quarter: [['review', 'result', 'Który priorytet przyniósł najwięcej i skąd to wiadomo?'], ['review', 'keep', 'Co kontynuuję?'], ['review', 'stop', 'Co kończę?'], ['review', 'start', 'Co zaczynam?'], ['review', 'proof', 'Dowód na najwyższą i najniższą ocenę'], ['review', 'note', 'Notatka']],
-  year: [['review', 'impact', 'Które działanie miało największy wpływ na wynik roku?'], ['review', 'wins', 'Z czego jestem najbardziej zadowolony?'], ['review', 'miss', 'Gdzie zszedłem z obranej linii i dlaczego?'], ['review', 'lider', 'Co zmieniło się w moim sposobie prowadzenia zespołu?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym roku?'], ['review', 'next', 'Co przenoszę na kolejny rok?'], ['review', 'note', 'Notatka']],
-  before: [['before', 'wins', 'Które trzy działania dały największy rezultat?'], ['before', 'cost', 'Co zabrało najwięcej czasu bez rezultatu?'], ['before', 'lesson', 'Czego nauczył mnie ten rok jako lidera?']],
-  day: [['checkin', 'decision', 'Jaką decyzję dziś podejmę?'], ['checkin', 'delegate', 'Co oddam zespołowi i komu?'], ['close', 'win', 'Co obiecałem sobie dziś i dotrzymałem?'], ['close', 'lesson', 'Co jutro zrobię inaczej?'], ['', 'notes', 'Notatki']]
+  week: pytania(
+    [['duma', 'Z czego jestem dumny i za co jestem wdzięczny?'], ['slowo', 'Które słowo dane sobie dotrzymałem, a którego nie?'], ['energia', 'Jak zadbałem o ciało, energię i spokój?'], ['bliscy', 'Jak byłem obecny dla rodziny i przyjaciół?']],
+    [['wyniki', 'Jaki wynik osiągnęliśmy i z czego wynika?'], ['decyzje', 'Jaką decyzję podjąłem lub odłożyłem?']],
+    [['lider', 'Które moje zachowanie pomogło zespołowi, a które przeszkodziło?'], ['zespol', 'Co wróciło do mnie, choć zespół mógł rozstrzygnąć to sam?']],
+    'Kolejny tydzień', [['stop', 'Co zabrało czas i nie dało rezultatu?'], ['next', 'Co ma pierwszeństwo w przyszłym tygodniu?']]),
+  month: pytania(
+    [['duma', 'Z czego jestem dumny i za co jestem wdzięczny?'], ['slowo', 'Gdzie żyłem zgodnie ze swoją deklaracją, a gdzie nie?'], ['energia', 'Co dawało mi energię, a co ją odbierało?'], ['bliscy', 'Ile prawdziwej uwagi dałem rodzinie i przyjaciołom?']],
+    [['wins', 'Co miało największy wpływ na wynik?'], ['miss', 'Czego nie osiągnęliśmy i jaka jest przyczyna źródłowa?']],
+    [['stuck', 'Gdzie utknęły decyzje i kto je podejmie?'], ['people', 'Kto w zespole zrobił postęp, a kto potrzebuje wsparcia?']],
+    'Kolejny miesiąc', [['stop', 'Z czego rezygnuję w kolejnym miesiącu?'], ['decision', 'Jaki wynik ma pierwszeństwo w kolejnym miesiącu?', 1]]),
+  quarter: pytania(
+    [['duma', 'Z czego jestem dumny i za co jestem wdzięczny?'], ['slowo', 'Która intencja roku jest bliżej, a którą odkładam?'], ['energia', 'Jak zmieniły się moje zdrowie, energia i spokój?'], ['bliscy', 'Czego potrzebują ode mnie najbliżsi?']],
+    [['result', 'Który priorytet przyniósł najwięcej i skąd to wiadomo?'], ['bariera', 'Co najbardziej spowalniało wyniki?']],
+    [['proof', 'Dowód na najwyższą i najniższą ocenę'], ['ludzie', 'Kto w zespole przejął nową odpowiedzialność?']],
+    'Kolejny kwartał', [['keep', 'Co kontynuuję?'], ['stop', 'Co kończę?'], ['start', 'Co zaczynam?']]),
+  year: pytania(
+    [['wins', 'Z czego jestem najbardziej zadowolony?'], ['slowo', 'Jakim człowiekiem się stałem? Co potwierdza moją deklarację?'], ['energia', 'Jak zmieniły się moje zdrowie, energia i spokój?'], ['bliscy', 'Jakie są dziś moje relacje z rodziną i przyjaciółmi?']],
+    [['impact', 'Które działanie miało największy wpływ na wynik roku?'], ['miss', 'Gdzie zszedłem z obranej linii i dlaczego?']],
+    [['lider', 'Co zmieniło się w moim sposobie prowadzenia zespołu?'], ['ludzie', 'Kto w zespole najbardziej się rozwinął i jaki był w tym mój udział?']],
+    'Kolejny rok', [['stop', 'Z czego rezygnuję w kolejnym roku?'], ['next', 'Co przenoszę na kolejny rok?']]),
+  before: [['before', 'osobiste', 'Co ten rok zmienił we mnie i w moim życiu osobistym?', P.REFLEKSJE[0]], ['before', 'wins', 'Które trzy działania dały największy rezultat?', P.REFLEKSJE[1]], ['before', 'cost', 'Co zabrało najwięcej czasu bez rezultatu?', P.REFLEKSJE[1]], ['before', 'lesson', 'Czego nauczył mnie ten rok jako lidera?', P.REFLEKSJE[2]]],
+  day: [['checkin', 'decision', 'Jaką decyzję dziś podejmę?'], ['checkin', 'delegate', 'Co oddam zespołowi i komu?', '', 1], ['close', 'win', 'Co obiecałem sobie dziś i dotrzymałem?'], ['close', 'lesson', 'Co jutro zrobię inaczej?'], ['', 'notes', 'Notatki']]
 };
 /* Wielkość liter i polskie znaki nie mają znaczenia, a długość tekstu zostaje ta sama. */
 P.fold = s => String(s).replace(/[^\x00-\x7f]/g, c => c === 'ł' || c === 'Ł' ? 'l' : c.normalize('NFD')[0]).replace(/[A-Z]/g, c => c.toLowerCase());
@@ -214,7 +232,7 @@ P.fold = s => String(s).replace(/[^\x00-\x7f]/g, c => c === 'ł' || c === 'Ł' ?
 P.insights = docs => {
   const out = [], rank = { year: 0, quarter: 1, month: 2, week: 3, day: 4, before: 5 };
   const put = (type, key, a, b, data, wlasne = []) => {
-    const qa = [...wlasne, ...P.REVIEWS[type]].map(([g, f, q]) => [q, String((g ? (data[g] || {})[f] : data[f]) || '').trim()]).filter(x => x[1]);
+    const qa = [...wlasne, ...P.REVIEWS[type]].map(([g, f, q, cz]) => [q, String((g ? (data[g] || {})[f] : data[f]) || '').trim(), cz || '']).filter(x => x[1]);
     if (qa.length) out.push({ type, key, from: a, to: b, score: type === 'week' ? data.score || 0 : 0, qa });
   };
   for (const key in docs) {
