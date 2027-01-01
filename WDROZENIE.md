@@ -26,8 +26,8 @@ stary serwer, a strona działa jak dotychczas.
    | `PANEL_URL` | **usuń** |
 
 4. „Zastosuj zmiany” i poczekaj na koniec budowania.
-5. Wejdź na `/panel`, zaloguj się, dodaj zadanie. Wyślij zapytanie z formularza
-   i sprawdź, czy jest w Zamówieniach i na skrzynce.
+5. Wejdź na `/panel`, zaloguj się. Wyślij zapytanie z formularza
+   i sprawdź, czy jest w panelu i na skrzynce.
 
 Znaki specjalne w haśle bazy zapisz kodem, np. `@` jako `%40`, `#` jako `%23`.
 
@@ -50,12 +50,6 @@ Koszyk sam pokazuje te sposoby, które są skonfigurowane. Zapytanie działa zaw
 
 E-booki wysyłasz ręcznie po opłaceniu, a potem oznaczasz zamówienie jako
 zrealizowane.
-
-## Wyłączenie starego panelu (lukaszdb.online)
-
-Dopiero gdy nowy panel działa. Stary stoi na VPS `crm.lddb.pl`, **razem z CRM
-i TIP4ME**, więc usuwa się tylko usługę `lukaszdobija.service`, jej konfigurację
-nginx, katalog `/opt/lukaszdobija` i bazę `panel`, a nie serwer.
 
 ## Kopia danych
 

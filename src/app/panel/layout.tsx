@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import Nav from "@/components/panel/Nav";
 import { signOut } from "@/lib/auth";
 import { wymagajUzytkownika } from "@/lib/sesja";
-import { doObslugi } from "@/server/dane";
 
 export const metadata: Metadata = {
   // `absolute` zamiast `default`: panel nie dokleja do tytułu ogona
@@ -19,31 +17,24 @@ export default async function PanelLayout({
   // Sprawdzenie jest tutaj, a mimo to powtarza się na każdej stronie i w każdej
   // akcji zapisu: layout nie chroni Server Actions ani nawigacji po panelu.
   await wymagajUzytkownika();
-  const nowe = await doObslugi();
 
   return (
-    <div className="min-h-screen bg-[#f6f6f4] lg:flex">
-      <header className="bg-ink text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
-        <div className="flex items-center justify-between gap-4 px-4 py-4 lg:px-7 lg:py-8">
-          <Link href="/panel" className="font-bold">
+    <div className="min-h-screen bg-[#f6f6f4]">
+      <header className="bg-ink text-white">
+        <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-4 px-4 py-3 sm:px-8">
+          <Link href="/panel/zamowienia" className="font-bold">
             Łukasz Dobija
           </Link>
-          <div className="lg:hidden">
+          <div className="flex items-center gap-6">
+            <Link href="/" className="flex min-h-11 items-center text-sm text-white/75 hover:text-lime">
+              Strona
+            </Link>
             <Wyloguj />
           </div>
         </div>
-        <div className="px-4 pb-3 lg:flex-1">
-          <Nav nowe={nowe} />
-        </div>
-        <div className="hidden items-center justify-between px-7 py-6 lg:flex">
-          <Link href="/" className="text-sm text-white/75 hover:text-lime">
-            Strona
-          </Link>
-          <Wyloguj />
-        </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1100px] min-w-0 flex-1 px-4 py-8 sm:px-8 lg:py-10">
+      <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-8 lg:py-10">
         {children}
       </main>
     </div>

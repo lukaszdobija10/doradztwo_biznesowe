@@ -9,6 +9,9 @@
 // (src/lib/auth.config.ts). Konto powstaje dopiero przy pierwszym udanym
 // logowaniu Google, więc w bazie nie ma pustych rekordów „na zapas".
 
+// W panelu są na razie tylko zamówienia. Tabele pozostałych zakładek (notatki,
+// zadania, cele, finanse itd.) zostały w bazie, ale kod z nich nie korzysta.
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"

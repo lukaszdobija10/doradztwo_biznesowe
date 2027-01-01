@@ -38,8 +38,7 @@ export default async function Logowanie({
 
         <h1 className="mt-8 text-[32px] font-bold leading-tight text-white">Panel</h1>
         <p className="mt-4 text-base leading-relaxed text-white/70">
-          Zamówienia, zadania i Twoje sprawy w jednym miejscu. Dostęp tylko dla
-          kont z listy.
+          Zamówienia ze strony w jednym miejscu. Dostęp tylko dla kont z listy.
         </p>
 
         {error && (

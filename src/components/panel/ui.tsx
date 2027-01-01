@@ -6,7 +6,6 @@ export const PRZYCISK =
   "min-h-11 cursor-pointer rounded-full bg-lime px-6 py-2.5 font-bold text-lime-ink transition-colors hover:bg-lime-bright";
 export const PRZYCISK_OBRYS =
   "min-h-11 cursor-pointer rounded-full border border-black/25 px-5 py-2 text-sm font-bold transition-colors hover:border-ink";
-export const FORMULARZ = "rounded-xl border border-black/10 bg-white p-4";
 
 export function Tytul({ children, opis }: { children: ReactNode; opis?: string }) {
   return (
@@ -73,15 +72,5 @@ export function Licznik({
       <p className="text-xl font-bold leading-none whitespace-nowrap sm:text-2xl xl:text-[28px]">{wartosc}</p>
       <p className="mt-2 text-sm text-muted">{opis}</p>
     </div>
-  );
-}
-
-/** Podpis nad polem; pola daty nie mają placeholdera. */
-export function Etykieta({ tekst, children }: { tekst: string; children: ReactNode }) {
-  return (
-    <label className="flex min-w-0 flex-col gap-1 text-sm text-muted [&>*]:text-base [&>*]:text-ink">
-      {tekst}
-      {children}
-    </label>
   );
 }
