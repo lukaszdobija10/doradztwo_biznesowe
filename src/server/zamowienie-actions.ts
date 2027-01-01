@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { sposoby } from "@/lib/sklep";
+import { mozeZaplacic } from "@/lib/oferta";
 import { kontakt } from "@/lib/site";
 import { produktyZListy } from "@/server/oferta";
 import {
@@ -79,6 +80,10 @@ export async function zlozZamowienie(
   // Produkty i ceny bierzemy z oferty na serwerze, nie z przeglądarki.
   const produkty = await produktyZListy(pole("produkty"), true);
   if (produkty.length === 0) return blad("Koszyk jest pusty.");
+
+  if (!mozeZaplacic(produkty)) {
+    return blad("Od razu kupisz tylko e-booki. W sprawie usług wyślij zapytanie.");
+  }
 
   const wynik = schemat.safeParse({ ...dane, sposob: pole("sposob"), faktura: pole("faktura") });
   const bledy: StanZamowienia["bledy"] = {};

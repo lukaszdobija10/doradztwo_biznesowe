@@ -32,7 +32,7 @@ export const regulamin: Dokument = {
     {
       tytul: "4. Zawarcie umowy",
       punkty: [
-        "Klient może kupić produkt z koszyka na dwa sposoby: złożyć zamówienie z płatnością online lub przelewem albo wysłać zapytanie.",
+        "E-book Klient może kupić od razu, składając zamówienie z płatnością online lub przelewem, albo wysłać zapytanie. Usługę zamawia się przez zapytanie.",
         "**Zamówienie.** Klient wybiera sposób płatności, podaje imię i nazwisko, adres e-mail i, jeśli potrzebuje faktury, dane do niej, akceptuje regulamin, a potem naciska przycisk „Zamawiam z obowiązkiem zapłaty”. Do tego momentu może zmienić dane i zawartość koszyka.",
         "Umowa zostaje zawarta, gdy Klient otrzyma e-mail z potwierdzeniem zamówienia.",
         "**Zapytanie.** Wysłanie zapytania nie zobowiązuje do zapłaty. Sprzedawca odpowiada e-mailem w ciągu jednego dnia roboczego. Podaje przedmiot umowy, łączną cenę, sposób i termin płatności, termin realizacji, zasady zmiany terminu Usługi oraz ten regulamin. Umowa zostaje zawarta, gdy Klient potwierdzi zamówienie e-mailem po otrzymaniu tych informacji.",
@@ -42,7 +42,7 @@ export const regulamin: Dokument = {
       tytul: "5. Ceny, płatność i realizacja",
       punkty: [
         "Ceny są podane w złotych. Główna kwota zawiera podatek VAT, a obok podana jest cena netto. Klient płaci kwotę z VAT.",
-        "Klient może zapłacić online (obsługuje Stripe, dostępne metody widać przed zapłatą) albo przelewem na rachunek podany w potwierdzeniu zamówienia. Przy umowie zawartej po zapytaniu strony mogą ustalić inny sposób płatności.",
+        "Za E-book Klient może zapłacić online (obsługuje Stripe, dostępne metody widać przed zapłatą) albo przelewem na rachunek podany w potwierdzeniu zamówienia. Przy umowie zawartej po zapytaniu strony mogą ustalić inny sposób płatności.",
         "E-book w pliku PDF Klient otrzymuje na podany adres e-mail, jako załącznik lub odnośnik do pobrania: przy płatności online niezwłocznie po potwierdzeniu płatności, przy przelewie w ciągu jednego dnia roboczego od wpływu pieniędzy. Plik można też pobrać na stronie zamówienia.",
         "Termin i formę Usługi strony ustalają indywidualnie.",
         "Zasady zmiany terminu Usługi Sprzedawca podaje w informacjach, o których mowa w punkcie 4 ust. 4. Stają się one częścią umowy.",

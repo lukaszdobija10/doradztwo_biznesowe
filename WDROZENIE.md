@@ -34,6 +34,7 @@ Znaki specjalne w haśle bazy zapisz kodem, np. `@` jako `%40`, `#` jako `%23`.
 ## Włączenie zakupów
 
 Koszyk sam pokazuje te sposoby, które są skonfigurowane. Zapytanie działa zawsze.
+Przelew i płatność online są tylko dla e-booków, usługi idą przez zapytanie.
 
 | Sposób | Potrzebne zmienne |
 | --- | --- |

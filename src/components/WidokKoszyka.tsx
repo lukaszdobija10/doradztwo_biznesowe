@@ -6,7 +6,7 @@ import ContactForm from "@/components/ContactForm";
 import FormularzZamowienia from "@/components/FormularzZamowienia";
 import { useKoszyk } from "@/components/Koszyk";
 import { przycisk } from "@/components/ui";
-import { brutto, sumaBrutto, sumaNetto, zl, type Produkt } from "@/lib/oferta";
+import { brutto, mozeZaplacic, sumaBrutto, sumaNetto, zl, type Produkt } from "@/lib/oferta";
 
 type Sposob = "zapytanie" | "przelew" | "online";
 
@@ -29,7 +29,7 @@ export default function WidokKoszyka({
   /** Klucze testowe Stripe; płatność online widzi wtedy tylko właściciel. */
   test: boolean;
 }) {
-  const [sposob, setSposob] = useState<Sposob>(sposoby[0]);
+  const [wybor, setWybor] = useState<Sposob>(sposoby[0]);
   const { slugi: zapisane, usun, wyczysc, gotowy } = useKoszyk();
   const pozycje = zapisane.flatMap((s) => produkty.find((p) => p.slug === s) ?? []);
   const slugi = pozycje.map((p) => p.slug);
@@ -41,6 +41,8 @@ export default function WidokKoszyka({
   }, [wycofany, produkty, usun]);
   // Po wysłaniu koszyk się czyści, ale potwierdzenie ma zostać na ekranie.
   const [wyslane, setWyslane] = useState(false);
+  const zUsluga = !mozeZaplacic(pozycje);
+  const sposob = wyslane || zUsluga ? "zapytanie" : wybor;
 
   if (!gotowy) return <p className="min-h-60 text-lg text-muted">Wczytuję koszyk…</p>;
 
@@ -103,7 +105,14 @@ export default function WidokKoszyka({
             Tryb testowy Stripe. Płatność online widzisz tylko Ty, bo jesteś zalogowany do panelu.
           </p>
         )}
-        {sposoby.length > 1 && !wyslane && (
+        {sposoby.length > 1 && zUsluga && !wyslane && (
+          <p className="rounded-lg bg-panel p-4">
+            W koszyku jest usługa, dlatego wysyłasz zapytanie. Termin i zakres ustalimy osobno.
+            {pozycje.some((p) => p.kategoria === "ebooki") &&
+              " Jeśli chcesz kupić e-book od razu, usuń usługę z koszyka."}
+          </p>
+        )}
+        {sposoby.length > 1 && !zUsluga && !wyslane && (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-3 text-xl font-bold">Jak chcesz kupić?</legend>
             {sposoby.map((s) => (
@@ -116,7 +125,7 @@ export default function WidokKoszyka({
                   name="wybor-sposobu"
                   value={s}
                   checked={sposob === s}
-                  onChange={() => setSposob(s)}
+                  onChange={() => setWybor(s)}
                   className="mt-1 size-4 accent-ink"
                 />
                 <span>
@@ -142,7 +151,7 @@ export default function WidokKoszyka({
             sposob={sposob}
             produkty={slugi}
             regulamin={regulamin}
-            zEbookiem={pozycje.some((p) => p.kategoria === "ebooki")}
+            zEbookiem
             poZlozeniu={wyczysc}
           />
         )}

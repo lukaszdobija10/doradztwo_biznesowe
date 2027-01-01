@@ -66,3 +66,10 @@ export const zl = (v: number) =>
     minimumFractionDigits: Number.isInteger(v) ? 0 : 2,
     maximumFractionDigits: 2,
   })} zł`;
+
+/**
+ * Płatność w koszyku jest tylko dla e-booków. Usługi klient zamawia zapytaniem,
+ * bo termin i zakres ustalamy osobno, a konsument może od nich odstąpić.
+ */
+export const mozeZaplacic = (lista: Pick<Produkt, "kategoria">[]) =>
+  lista.every((p) => p.kategoria === "ebooki");
