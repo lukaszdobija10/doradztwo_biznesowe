@@ -6,7 +6,7 @@ import { maBaze } from "@/lib/prisma";
 import { daneDoPrzelewu, numerZamowienia } from "@/lib/sklep";
 import { kontakt } from "@/lib/site";
 import { zaplac } from "@/server/zamowienie-actions";
-import { sprawdzPlatnosc, zamowieniePoTokenie } from "@/server/zamowienia";
+import { plikiZamowienia, sprawdzPlatnosc, zamowieniePoTokenie } from "@/server/zamowienia";
 
 export const metadata: Metadata = {
   title: "Zamówienie",
@@ -29,6 +29,7 @@ export default async function StronaZamowienia({
   if (!z || z.rodzaj === "ZAPYTANIE") notFound();
   if (await sprawdzPlatnosc(z)) z = (await zamowieniePoTokenie(token))!;
 
+  const pliki = await plikiZamowienia(z);
   const czeka = z.status === "OCZEKUJE";
   const przelew = daneDoPrzelewu(z.id);
   const opis = {
@@ -90,6 +91,17 @@ export default async function StronaZamowienia({
                 </button>
                 <p className="text-muted">Jeśli już płacisz, odśwież stronę za chwilę.</p>
               </form>
+            )}
+            {pliki.map((p) => (
+              <a key={p.slug} href={`/zamowienie/${token}/plik/${p.slug}`} download className={przycisk.limonka}>
+                Pobierz: {z.pozycje.find((x) => x.slug === p.slug)?.nazwa}
+              </a>
+            ))}
+            {pliki.length > 0 && z.wyslaneO && (
+              <p>
+                Plik wysłałem też na adres <strong className="break-words">{z.email}</strong>. Jeśli go
+                nie widzisz, sprawdź folder ze spamem.
+              </p>
             )}
             <p className="text-muted">
               Szczegóły wysyłam też e-mailem. Pytania: {kontakt.telefon} lub {kontakt.email}.

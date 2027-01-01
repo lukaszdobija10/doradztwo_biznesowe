@@ -2,10 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { wymagajUzytkownika } from "@/lib/sesja";
-import { oznaczOplacone, zamknijPlatnosc } from "@/server/zamowienia";
+import { oznaczOplacone, wyslijEbooki, zamknijPlatnosc } from "@/server/zamowienia";
 
 const odswiez = () => revalidatePath("/panel", "layout");
 
@@ -16,16 +17,27 @@ export async function potwierdzWplate(id: number) {
   odswiez();
 }
 
+/** Ponowna wysyłka e-booków, np. po błędzie poczty lub poprawieniu adresu. */
+export async function wyslijPonownie(id: number, _poprzedni: string, form: FormData): Promise<string> {
+  await wymagajUzytkownika();
+  const email = z.email().max(200).safeParse(String(form.get("email") ?? "").trim().toLowerCase());
+  if (!email.success) return "Podaj poprawny adres e-mail.";
+  await prisma.zamowienie.updateMany({ where: { id }, data: { email: email.data } });
+  const wynik = await wyslijEbooki(id, true);
+  odswiez();
+  return wynik === "wyslane" ? `Wysłane na ${email.data}.` : "Nie udało się wysłać. Spróbuj za chwilę.";
+}
+
 export async function zmienStatus(id: number, status: "ZREALIZOWANE" | "ANULOWANE" | "PRZYWROC") {
   await wymagajUzytkownika();
-  const z = await prisma.zamowienie.findUnique({ where: { id } });
-  if (!z) return;
+  const zam = await prisma.zamowienie.findUnique({ where: { id } });
+  if (!zam) return;
 
   if (status === "PRZYWROC") {
     await prisma.zamowienie.update({
       where: { id },
       data: {
-        status: z.oplaconeO ? "OPLACONE" : z.rodzaj === "ZAPYTANIE" ? "NOWE" : "OCZEKUJE",
+        status: zam.oplaconeO ? "OPLACONE" : zam.rodzaj === "ZAPYTANIE" ? "NOWE" : "OCZEKUJE",
         zrealizowaneO: null,
       },
     });
@@ -34,8 +46,8 @@ export async function zmienStatus(id: number, status: "ZREALIZOWANE" | "ANULOWAN
       where: { id },
       data: { status, zrealizowaneO: status === "ZREALIZOWANE" ? new Date() : null },
     });
-    if (status === "ANULOWANE" && z.stripeSesja && !z.oplaconeO) {
-      await zamknijPlatnosc(z.stripeSesja);
+    if (status === "ANULOWANE" && zam.stripeSesja && !zam.oplaconeO) {
+      await zamknijPlatnosc(zam.stripeSesja);
     }
   }
   odswiez();

@@ -2,7 +2,11 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { kontakt } from "@/lib/site";
 
-type Mail = { temat: string; tresc: string };
+type Mail = {
+  temat: string;
+  tresc: string;
+  zalaczniki?: { nazwa: string; tresc: Buffer }[];
+};
 
 /** Zwraca false, gdy się nie udało; wywołujący decyduje, co pokazać klientowi. */
 async function wyslij(mail: Mail & { do: string; odpowiedzDo?: string }): Promise<boolean> {
@@ -14,6 +18,7 @@ async function wyslij(mail: Mail & { do: string; odpowiedzDo?: string }): Promis
       return false;
     }
     console.info(`[mail, tryb lokalny] do ${mail.do}: ${mail.temat}\n${mail.tresc}`);
+    for (const z of mail.zalaczniki ?? []) console.info(`[załącznik] ${z.nazwa}, ${z.tresc.length} B`);
     return true;
   }
 
@@ -32,6 +37,11 @@ async function wyslij(mail: Mail & { do: string; odpowiedzDo?: string }): Promis
         replyTo: mail.odpowiedzDo,
         subject: mail.temat,
         text: mail.tresc,
+        attachments: mail.zalaczniki?.map((z) => ({
+          filename: z.nazwa,
+          content: z.tresc,
+          contentType: "application/pdf",
+        })),
       });
     return true;
   } catch (e) {

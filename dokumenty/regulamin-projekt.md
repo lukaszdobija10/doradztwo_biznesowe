@@ -23,18 +23,18 @@
 
 ## 4. Zawarcie umowy
 
-1. Informacje na stronie są zaproszeniem do zawarcia umowy. Wysłanie koszyka jest zapytaniem i nie zobowiązuje do zapłaty.
-2. Sprzedawca odpowiada e-mailem w ciągu jednego dnia roboczego. Podaje przedmiot umowy, łączną cenę, sposób i termin płatności, termin realizacji, zasady zmiany terminu Usługi oraz ten regulamin.
-3. Umowa zostaje zawarta, gdy Klient potwierdzi zamówienie e-mailem po otrzymaniu tych informacji.
-4. Sprzedawca przesyła potwierdzenie umowy na adres e-mail Klienta.
+1. Klient może kupić produkt z koszyka na dwa sposoby: złożyć zamówienie z płatnością online lub przelewem albo wysłać zapytanie.
+2. **Zamówienie.** Klient wybiera sposób płatności, podaje imię i nazwisko, adres e-mail i, jeśli potrzebuje faktury, dane do niej, akceptuje regulamin, a potem naciska przycisk „Zamawiam z obowiązkiem zapłaty”. Do tego momentu może zmienić dane i zawartość koszyka.
+3. Umowa zostaje zawarta, gdy Klient otrzyma e-mail z potwierdzeniem zamówienia.
+4. **Zapytanie.** Wysłanie zapytania nie zobowiązuje do zapłaty. Sprzedawca odpowiada e-mailem w ciągu jednego dnia roboczego. Podaje przedmiot umowy, łączną cenę, sposób i termin płatności, termin realizacji, zasady zmiany terminu Usługi oraz ten regulamin. Umowa zostaje zawarta, gdy Klient potwierdzi zamówienie e-mailem po otrzymaniu tych informacji.
 
 ## 5. Ceny, płatność i realizacja
 
 1. Ceny są podane w złotych. Główna kwota zawiera podatek VAT, a obok podana jest cena netto. Klient płaci kwotę z VAT.
-2. Klient może zapłacić przelewem na rachunek lub BLIKIEM na numer telefonu, wskazane w odpowiedzi na zapytanie, albo gotówką na spotkaniu stacjonarnym.
-3. E-book Sprzedawca wysyła w pliku PDF na adres e-mail Klienta w ciągu jednego dnia roboczego od wpływu płatności.
+2. Klient może zapłacić online (obsługuje Stripe, dostępne metody widać przed zapłatą) albo przelewem na rachunek podany w potwierdzeniu zamówienia. Przy umowie zawartej po zapytaniu strony mogą ustalić inny sposób płatności.
+3. E-book w pliku PDF Klient otrzymuje na podany adres e-mail, jako załącznik lub odnośnik do pobrania: przy płatności online niezwłocznie po potwierdzeniu płatności, przy przelewie w ciągu jednego dnia roboczego od wpływu pieniędzy. Plik można też pobrać na stronie zamówienia.
 4. Termin i formę Usługi strony ustalają indywidualnie.
-5. Zasady zmiany terminu Usługi Sprzedawca podaje w informacjach, o których mowa w punkcie 4 ust. 2. Stają się one częścią umowy.
+5. Zasady zmiany terminu Usługi Sprzedawca podaje w informacjach, o których mowa w punkcie 4 ust. 4. Stają się one częścią umowy.
 6. E-book jest chroniony prawem autorskim. Klient może korzystać z niego na własny użytek. Dalsze udostępnianie lub sprzedaż wymagają zgody Sprzedawcy.
 
 ## 6. Odstąpienie od umowy
@@ -81,10 +81,10 @@ Konsument może skorzystać z mediacji Wojewódzkiego Inspektoratu Inspekcji Han
 
 ## Do omówienia z prawnikiem (usuń przed publikacją)
 
-- **Przycisk odstąpienia.** Dyrektywa 2023/2673 przewiduje funkcję odstąpienia online od 19 czerwca 2026 r. Źródła różnie opisują stan wdrożenia w Polsce. Trzeba ustalić, czy dotyczy umów zawieranych tutaj e-mailem.
-- **Zgoda przy e-booku.** Zapis w regulaminie nie wystarczy. Przed wysłaniem PDF potrzebna jest odpowiedź klienta z wyraźną zgodą, na przykład: „Proszę o dostarczenie e-booka przed upływem 14 dni i przyjmuję do wiadomości, że tracę przez to prawo odstąpienia od umowy”. Potem trzeba odesłać potwierdzenie.
+- **Przycisk odstąpienia.** Dyrektywa 2023/2673 przewiduje funkcję odstąpienia online od 19 czerwca 2026 r. Źródła różnie opisują stan wdrożenia w Polsce. Trzeba ustalić, jak spełnić ten obowiązek przy zakupie w koszyku.
+- **Zgoda przy e-booku.** Klient zaznacza w formularzu: „Chcę dostać e-book przed upływem 14 dni i wiem, że po jego dostarczeniu tracę prawo odstąpienia od umowy”. Potwierdzenie tej zgody z datą jest w e-mailu z plikiem. Czy treść i sposób wystarczą.
 - **Adres.** Adres przedsiębiorcy to obowiązkowa informacja przed zawarciem umowy z konsumentem. Trzeba go wpisać przed publikacją.
 - **VAT.** Do potwierdzenia z księgowością: stawka 23% dla usług i e-booków. Książki elektroniczne mogą podlegać stawce obniżonej.
 - **Gotówka.** Przy e-bookach wysyłanych po wpływie płatności praktyczne są tylko przelew i BLIK. Do ustalenia też obowiązek kasy fiskalnej.
 - **Szkolenia dla firm.** Czy warsztaty zamknięte mają mieć osobną umowę.
-- **Płatność online.** Po jej dodaniu punkty 4–6 trzeba zmienić.
+- **Płatność online.** Punkty 4–5 opisują już zamówienie z płatnością Stripe i przelewem. Do sprawdzenia, także w polityce prywatności (Stripe jako odbiorca danych).

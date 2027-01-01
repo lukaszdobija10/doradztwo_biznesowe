@@ -39,10 +39,12 @@ export async function POST(request: Request) {
   try {
     const zamowienie = await zamowieniePoTokenie(token);
     if (!zamowienie) return Response.json({ pominiete: true });
-    await oznaczOplacone(
+    const gotowe = await oznaczOplacone(
       zamowienie.id,
       typeof sesja.payment_intent === "string" ? sesja.payment_intent : sesja.payment_intent?.id,
     );
+    // Poczta nie zadziałała: 500 każe Stripe ponowić, a z nim wysyłkę e-booka.
+    if (!gotowe) return new Response("E-book nie został wysłany", { status: 500 });
   } catch (e) {
     console.error("Stripe: powiadomienie nie zostało zapisane.", e);
     // 500 = Stripe ponowi próbę później.

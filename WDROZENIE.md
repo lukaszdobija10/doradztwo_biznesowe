@@ -48,10 +48,17 @@ Koszyk sam pokazuje te sposoby, które są skonfigurowane. Zapytanie działa zaw
 - [ ] W Stripe włączone metody płatności: karta, BLIK.
 - [ ] Jedna próba w trybie testowym Stripe, potem klucze produkcyjne.
 
-E-booki wysyłasz ręcznie po opłaceniu, a potem oznaczasz zamówienie jako
-zrealizowane.
+### Wysyłka e-booków
+
+PDF wgrywasz w panelu: Produkty → e-book → „Plik dla klienta” (do 50 MB). Po
+opłaceniu klient dostaje e-mail z plikiem i odnośnikiem do pobrania, a zamówienie
+z samymi e-bookami samo przechodzi na „zrealizowane”. Pliki powyżej 15 MB idą tylko
+jako odnośnik. Gdy poczta nie zadziała, Stripe ponawia powiadomienie, a z nim
+wysyłkę. Przy przelewie wysyłkę uruchamia „Potwierdź wpłatę” w zamówieniu.
+
+Faktur sklep nie wystawia. Dane do faktury są w zamówieniu i w e-mailu do Ciebie.
 
 ## Kopia danych
 
 Zamówienia i panel są w bazie MySQL. Sprawdź w hPanelu, czy kopie zapasowe
-obejmują bazy danych.
+obejmują bazy danych. W bazie są też pliki e-booków.

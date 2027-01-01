@@ -3,12 +3,14 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import type { RodzajZamowienia } from "@/generated/prisma/enums";
+import { chwila } from "@/lib/daty";
 import { zlGr } from "@/lib/kwoty";
 import { wyslijDoKlienta, wyslijDoMnie } from "@/lib/mail";
 import { brutto, type Produkt } from "@/lib/oferta";
 import { prisma } from "@/lib/prisma";
-import { adresStrony, daneDoPrzelewu, numerZamowienia, stripe } from "@/lib/sklep";
+import { adresStrony, daneDoPrzelewu, numerZamowienia, regulaminUrl, stripe } from "@/lib/sklep";
 import { kontakt } from "@/lib/site";
+import { plikiProduktow, trescPliku, type OpisPliku } from "@/server/pliki";
 
 export type NoweZamowienie = {
   rodzaj: RodzajZamowienia;
@@ -70,6 +72,11 @@ const listaPozycji = (z: PelneZamowienie) => [
   `Razem: ${zlGr(z.bruttoGr)} brutto (${zlGr(z.nettoGr)} netto)`,
 ];
 
+const daneFaktury = (z: PelneZamowienie) =>
+  z.firma
+    ? [`Faktura: ${z.firma}${z.nip ? `, NIP ${z.nip}` : " (osoba prywatna)"}, ${z.adresFirmy ?? ""}`]
+    : ["Faktura: klient nie prosił"];
+
 const PODPIS = ["", "Łukasz Dobija", `tel. ${kontakt.telefon}`];
 
 /** Potwierdzenie dla klienta i powiadomienie dla właściciela. */
@@ -97,6 +104,7 @@ export async function powiadomONowym(z: PelneZamowienie) {
           : ["Płatność online dokończysz na stronie zamówienia."]),
         "",
         `Status zamówienia: ${adresZamowienia(z)}`,
+        ...(regulaminUrl() ? [`Regulamin: ${regulaminUrl()}`] : []),
         ...PODPIS,
       ].join("\n"),
     }),
@@ -107,9 +115,7 @@ export async function powiadomONowym(z: PelneZamowienie) {
         `Płatność: ${z.rodzaj === "PRZELEW" ? "przelew" : "online"}`,
         `Imię: ${z.imie}`,
         `E-mail: ${z.email}`,
-        ...(z.firma ? [`Firma: ${z.firma}`] : []),
-        ...(z.nip ? [`NIP: ${z.nip}`] : []),
-        ...(z.adresFirmy ? [`Adres: ${z.adresFirmy}`] : []),
+        ...daneFaktury(z),
         "",
         ...listaPozycji(z),
         "",
@@ -121,13 +127,92 @@ export async function powiadomONowym(z: PelneZamowienie) {
   ]);
 }
 
+/** Większe pliki klient pobiera z odnośnika; skrzynki odrzucają ciężkie wiadomości. */
+const MAKS_ZALACZNIKI = 15_000_000;
+
 /**
- * Oznacza zamówienie jako opłacone. Bezpieczne przy wielokrotnym wywołaniu:
- * Stripe ponawia powiadomienia, a strona zamówienia sprawdza płatność sama.
- * E-maile idą tylko za pierwszym razem. Wpłata po anulowaniu też jest
- * zapisywana, żeby pieniądze nigdy nie zniknęły z oczu.
+ * Pliki, które klient może dostać: zamówienie jest opłacone, nieanulowane,
+ * a klient zgodził się na dostarczenie treści cyfrowej od razu.
  */
-export async function oznaczOplacone(id: number, platnosc?: string) {
+export async function plikiZamowienia(z: PelneZamowienie): Promise<OpisPliku[]> {
+  if (!z.oplaconeO || !z.cyfroweO || z.status === "ANULOWANE") return [];
+  return plikiProduktow(z.pozycje.map((p) => p.slug));
+}
+
+/**
+ * Wysyła kupione e-booki. Automat robi to raz: pole `wyslaneO` zajmuje wysyłkę,
+ * więc webhook i strona zamówienia nie wyślą pliku podwójnie, a po błędzie poczty
+ * pole wraca do pustego i Stripe spróbuje ponownie. `recznie` wysyła zawsze.
+ */
+export async function wyslijEbooki(
+  id: number,
+  recznie = false,
+): Promise<"wyslane" | "wczesniej" | "brak" | "blad"> {
+  const z = await prisma.zamowienie.findUnique({ where: { id }, include: { pozycje: true } });
+  const pliki = z ? await plikiZamowienia(z) : [];
+  if (!z || pliki.length === 0) return "brak";
+
+  if (!recznie) {
+    const { count } = await prisma.zamowienie.updateMany({
+      where: { id, wyslaneO: null },
+      data: { wyslaneO: new Date() },
+    });
+    if (count === 0) return "wczesniej";
+  }
+
+  let wyslane = false;
+  try {
+    const lekkie = pliki.reduce((s, p) => s + p.rozmiar, 0) <= MAKS_ZALACZNIKI;
+    const nazwy = z.pozycje.filter((p) => pliki.some((f) => f.slug === p.slug)).map((p) => p.nazwa);
+    const reszta = z.pozycje.length > pliki.length;
+    wyslane = await wyslijDoKlienta({
+      do: z.email,
+      temat: `Twój e-book: ${nazwy.join(", ")}`,
+      tresc: [
+        `Płatność za zamówienie ${numerZamowienia(id)} dotarła. Dziękuję.`,
+        "",
+        lekkie ? "E-book jest w załączniku. Możesz go też pobrać tutaj:" : "E-book pobierzesz tutaj:",
+        ...pliki.map((p) => `${adresZamowienia(z)}/plik/${p.slug}`),
+        "",
+        ...(reszta ? ["W sprawie pozostałych pozycji odezwę się osobno.", ""] : []),
+        ...listaPozycji(z),
+        "",
+        `Potwierdzenie zgody z ${chwila(z.cyfroweO!)}: e-book dostarczam na Twoje życzenie przed upływem 14 dni, dlatego prawo odstąpienia od umowy już nie przysługuje.`,
+        ...(regulaminUrl() ? [`Regulamin: ${regulaminUrl()}`] : []),
+        "",
+        "E-book jest dla Ciebie. Proszę, nie udostępniaj go dalej.",
+        ...PODPIS,
+      ].join("\n"),
+      zalaczniki: lekkie
+        ? await Promise.all(pliki.map(async (p) => ({ nazwa: p.nazwa, tresc: await trescPliku(p) })))
+        : undefined,
+    });
+  } catch (e) {
+    console.error(`E-booki z zamówienia ${id} nie zostały wysłane.`, e);
+  }
+  if (!wyslane) {
+    if (!recznie) await prisma.zamowienie.update({ where: { id }, data: { wyslaneO: null } });
+    return "blad";
+  }
+
+  if (recznie) await prisma.zamowienie.update({ where: { id }, data: { wyslaneO: new Date() } });
+  // Gdy w zamówieniu są tylko e-booki, nic więcej nie trzeba robić.
+  if (pliki.length === new Set(z.pozycje.map((p) => p.slug)).size) {
+    await prisma.zamowienie.updateMany({
+      where: { id, status: "OPLACONE" },
+      data: { status: "ZREALIZOWANE", zrealizowaneO: new Date() },
+    });
+  }
+  return "wyslane";
+}
+
+/**
+ * Oznacza zamówienie jako opłacone i wysyła e-booki. Bezpieczne przy wielokrotnym
+ * wywołaniu: Stripe ponawia powiadomienia, a strona zamówienia sprawdza płatność
+ * sama. Wpłata po anulowaniu też jest zapisywana, żeby pieniądze nigdy nie
+ * zniknęły z oczu. Zwraca false, gdy e-book nie wyszedł i warto ponowić.
+ */
+export async function oznaczOplacone(id: number, platnosc?: string): Promise<boolean> {
   const wynik = await prisma.zamowienie.updateMany({
     where: { id, oplaconeO: null },
     data: { oplaconeO: new Date(), ...(platnosc ? { stripePlatnosc: platnosc } : {}) },
@@ -136,39 +221,50 @@ export async function oznaczOplacone(id: number, platnosc?: string) {
     where: { id, oplaconeO: { not: null }, status: { in: ["NOWE", "OCZEKUJE", ...(wynik.count ? (["ANULOWANE"] as const) : [])] } },
     data: { status: "OPLACONE" },
   });
-  if (wynik.count !== 1) return;
+
+  const wysylka = await wyslijEbooki(id);
+  if (wynik.count !== 1) return wysylka !== "blad";
 
   const z = await prisma.zamowienie.findUnique({ where: { id }, include: { pozycje: true } });
-  if (!z) return;
+  if (!z) return true;
   const numer = numerZamowienia(id);
   await Promise.all([
-    wyslijDoKlienta({
-      do: z.email,
-      temat: `Zamówienie ${numer}: płatność dotarła`,
-      tresc: [
-        `Płatność za zamówienie ${numer} dotarła. Dziękuję.`,
-        "",
-        ...listaPozycji(z),
-        "",
-        "E-booki wysyłam na ten adres e-mail. W sprawie terminu szkolenia odezwę się osobno.",
-        "",
-        `Status zamówienia: ${adresZamowienia(z)}`,
-        ...PODPIS,
-      ].join("\n"),
-    }),
+    wysylka === "brak" &&
+      wyslijDoKlienta({
+        do: z.email,
+        temat: `Zamówienie ${numer}: płatność dotarła`,
+        tresc: [
+          `Płatność za zamówienie ${numer} dotarła. Dziękuję.`,
+          "",
+          ...listaPozycji(z),
+          "",
+          "E-booki wysyłam na ten adres e-mail. W sprawie terminu szkolenia odezwę się osobno.",
+          "",
+          `Status zamówienia: ${adresZamowienia(z)}`,
+          ...PODPIS,
+        ].join("\n"),
+      }),
     wyslijDoMnie({
       temat: `Opłacone zamówienie ${numer}: ${z.imie}`,
       odpowiedzDo: z.email,
       tresc: [
-        `Zamówienie ${numer} jest opłacone. Do realizacji:`,
+        `Zamówienie ${numer} jest opłacone.`,
+        {
+          wyslane: z.status === "ZREALIZOWANE" ? "E-book wysłany automatycznie." : "E-book wysłany automatycznie, reszta do realizacji.",
+          wczesniej: "E-book wysłany automatycznie.",
+          brak: "Do realizacji: automat nic nie wysłał.",
+          blad: "UWAGA: e-book nie został wysłany. Wyślij go z panelu.",
+        }[wysylka],
         "",
         ...listaPozycji(z),
         "",
         `Klient: ${z.imie}, ${z.email}`,
+        ...daneFaktury(z),
         `Panel: ${adresStrony()}/panel/zamowienia/${z.id}`,
       ].join("\n"),
     }),
   ]);
+  return wysylka !== "blad";
 }
 
 const idPlatnosci = (p: string | { id: string } | null) => (typeof p === "string" ? p : p?.id);

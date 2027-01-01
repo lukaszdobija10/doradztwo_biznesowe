@@ -3,13 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import FormularzProduktu from "@/components/panel/FormularzProduktu";
+import PlikProduktu from "@/components/panel/PlikProduktu";
 import Usun from "@/components/panel/Usun";
 import { Powrot, Tytul } from "@/components/panel/ui";
+import { chwila } from "@/lib/daty";
 import { doPola } from "@/lib/kwoty";
 import type { Pary, StronaProduktu } from "@/lib/oferta";
 import { wymagajUzytkownika } from "@/lib/sesja";
 import { produkt, wszystkieProdukty } from "@/server/dane";
 import { zJson } from "@/server/oferta";
+import { plikiProduktow } from "@/server/pliki";
 import { usunProdukt } from "@/server/panel-produkty-actions";
 
 export const metadata: Metadata = { title: "Produkt" };
@@ -26,7 +29,7 @@ export default async function EdycjaProduktu({
   const p = /^\d{1,9}$/.test(id) ? await produkt(Number(id)) : null;
   if (!p) notFound();
 
-  const lista = await wszystkieProdukty();
+  const [lista, [plik]] = await Promise.all([wszystkieProdukty(), plikiProduktow([p.slug])]);
   const strona = zJson<StronaProduktu>(p.strona);
 
   return (
@@ -54,6 +57,12 @@ export default async function EdycjaProduktu({
           </p>
         )}
       </div>
+      {p.kategoria === "ebooki" && (
+        <PlikProduktu
+          produktId={p.id}
+          plik={plik && { nazwa: plik.nazwa, rozmiar: plik.rozmiar, kiedy: chwila(plik.utworzony) }}
+        />
+      )}
       <FormularzProduktu
         key={p.id}
         id={p.id}

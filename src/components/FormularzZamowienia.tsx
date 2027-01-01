@@ -21,7 +21,7 @@ export default function FormularzZamowienia({
   poZlozeniu: () => void;
 }) {
   const [stan, akcja, trwa] = useActionState(zlozZamowienie, POCZATEK);
-  const [faktura, setFaktura] = useState(false);
+  const [faktura, setFaktura] = useState<"" | "firma" | "prywatna">("");
   const przeniesione = useRef(false);
 
   useEffect(() => {
@@ -99,22 +99,42 @@ export default function FormularzZamowienia({
         autoComplete: "email",
       })}
 
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          checked={faktura}
-          onChange={(e) => setFaktura(e.target.checked)}
-          className="size-5 accent-lime"
-        />
-        Kupuję na firmę
-      </label>
-      {faktura && (
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1">Faktura</legend>
+        {(
+          [
+            ["", "Nie potrzebuję"],
+            ["firma", "Na firmę"],
+            ["prywatna", "Na osobę prywatną"],
+          ] as const
+        ).map(([wartosc, nazwa]) => (
+          <label key={wartosc} className="flex min-h-11 cursor-pointer items-center gap-3">
+            <input
+              type="radio"
+              name="faktura"
+              value={wartosc}
+              // Nie `checked`: po błędzie przeglądarka czyści formularz do wartości
+              // domyślnych, więc wybór musi być właśnie nią.
+              defaultChecked={faktura === wartosc}
+              onChange={() => setFaktura(wartosc)}
+              className="size-5 accent-lime"
+            />
+            {nazwa}
+          </label>
+        ))}
+      </fieldset>
+      {faktura === "firma" && (
         <>
           {pole("firma", "Nazwa firmy", { required: true, maxLength: 200, autoComplete: "organization" })}
           {pole("nip", "NIP", { required: true, maxLength: 20, inputMode: "numeric" })}
-          {pole("adresFirmy", "Adres do faktury", { required: true, maxLength: 300 })}
         </>
       )}
+      {faktura &&
+        pole("adresFirmy", "Adres do faktury (ulica, kod, miejscowość)", {
+          required: true,
+          maxLength: 300,
+          autoComplete: "street-address",
+        })}
 
       <Pole id="wiadomosc" etykieta="Uwagi (opcjonalnie)" blad={bledy.wiadomosc}>
         <textarea

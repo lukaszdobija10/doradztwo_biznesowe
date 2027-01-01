@@ -155,6 +155,8 @@ model Zamowienie {
   stripePlatnosc String?
   oplaconeO      DateTime?
   zrealizowaneO  DateTime?
+  // Kiedy e-booki poszły do klienta e-mailem.
+  wyslaneO       DateTime?
 
   notatka   String?  @db.Text
   utworzone DateTime @default(now())
@@ -215,6 +217,34 @@ model Produkt {
   zmieniony DateTime @default(now()) @updatedAt
 
   @@index([kolejnosc])
+}
+
+// Plik e-booka. Leży w bazie, bo katalog aplikacji jest podmieniany przy każdym
+// wdrożeniu, a dysk nie ma kopii zapasowej razem z zamówieniami. Wiąże się przez
+// slug, nie przez klucz obcy: po usunięciu produktu klienci, którzy go kupili,
+// nadal mogą pobrać swój plik.
+model Plik {
+  id        Int      @id @default(autoincrement())
+  slug      String   @db.VarChar(100)
+  nazwa     String   @db.VarChar(200)
+  rozmiar   Int
+  // false = wysyłanie z przeglądarki jeszcze trwa albo zostało przerwane
+  gotowy    Boolean  @default(false)
+  utworzony DateTime @default(now())
+
+  czesci CzescPliku[]
+
+  @@index([slug, gotowy])
+}
+
+model CzescPliku {
+  plikId Int
+  nr     Int
+  dane   Bytes @db.MediumBlob
+
+  plik Plik @relation(fields: [plikId], references: [id], onDelete: Cascade)
+
+  @@id([plikId, nr])
 }
 
 // ------------------------------------------------------------- Obszary życia

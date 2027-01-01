@@ -96,8 +96,13 @@ function naSlug(nazwa: string) {
 
 async function wolnySlug(nazwa: string) {
   const baza = naSlug(nazwa);
+  const where = { slug: { startsWith: baza } };
+  // Plik zostaje po usuniętym produkcie, więc jego adres też jest zajęty.
   const zajete = new Set(
-    (await prisma.produkt.findMany({ where: { slug: { startsWith: baza } }, select: { slug: true } })).map((p) => p.slug),
+    [
+      ...(await prisma.produkt.findMany({ where, select: { slug: true } })),
+      ...(await prisma.plik.findMany({ where, select: { slug: true } })),
+    ].map((p) => p.slug),
   );
   if (!zajete.has(baza)) return baza;
   let nr = 2;

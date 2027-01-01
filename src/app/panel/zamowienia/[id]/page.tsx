@@ -3,15 +3,18 @@ import { notFound } from "next/navigation";
 
 import Status, { RODZAJ } from "@/components/panel/StatusZamowienia";
 import Usun from "@/components/panel/Usun";
+import WyslijPonownie from "@/components/panel/WyslijPonownie";
 import { Karta, POLE, PRZYCISK, PRZYCISK_OBRYS, Powrot, Sekcja, Tytul, Wiersz } from "@/components/panel/ui";
 import { chwila } from "@/lib/daty";
 import { zlGr } from "@/lib/kwoty";
 import { wymagajUzytkownika } from "@/lib/sesja";
 import { numerZamowienia } from "@/lib/sklep";
 import { zamowienie } from "@/server/dane";
+import { plikiZamowienia } from "@/server/zamowienia";
 import {
   potwierdzWplate,
   usunZamowienie,
+  wyslijPonownie,
   zapiszNotatkeZamowienia,
   zmienStatus,
 } from "@/server/panel-zamowienia-actions";
@@ -24,12 +27,13 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
   const z = /^\d{1,9}$/.test(id) ? await zamowienie(Number(id)) : null;
   if (!z) notFound();
 
+  const pliki = await plikiZamowienia(z);
   const numer = numerZamowienia(z.id);
   const zamkniete = z.status === "ZREALIZOWANE" || z.status === "ANULOWANE";
   const dane: [string, React.ReactNode][] = [
     ["Klient", z.imie],
     ["E-mail", <a key="e" className="underline" href={`mailto:${z.email}?subject=${encodeURIComponent(numer)}`}>{z.email}</a>],
-    ["Firma", z.firma],
+    ["Faktura na", z.firma && (z.nip ? z.firma : `${z.firma} (osoba prywatna)`)],
     ["NIP", z.nip],
     ["Adres do faktury", z.adresFirmy],
     ["Sposób", RODZAJ[z.rodzaj]],
@@ -117,6 +121,15 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
               <p className="rounded-xl border border-black/10 bg-white p-4 break-words whitespace-pre-wrap">
                 {z.wiadomosc}
               </p>
+            </Sekcja>
+          )}
+          {pliki.length > 0 && (
+            <Sekcja tytul="E-book">
+              <WyslijPonownie
+                akcja={wyslijPonownie.bind(null, z.id)}
+                email={z.email}
+                wyslane={z.wyslaneO ? chwila(z.wyslaneO) : undefined}
+              />
             </Sekcja>
           )}
           <Sekcja tytul="Twoja notatka">

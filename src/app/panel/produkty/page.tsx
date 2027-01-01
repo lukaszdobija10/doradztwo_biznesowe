@@ -6,6 +6,7 @@ import { zlGr } from "@/lib/kwoty";
 import { bruttoGr, kategorie } from "@/lib/oferta";
 import { wymagajUzytkownika } from "@/lib/sesja";
 import { wszystkieProdukty } from "@/server/dane";
+import { plikiProduktow } from "@/server/pliki";
 import { pokazProdukt, przesunProdukt } from "@/server/panel-produkty-actions";
 
 export const metadata: Metadata = { title: "Produkty" };
@@ -15,7 +16,8 @@ const STRZALKA =
 
 export default async function Produkty() {
   await wymagajUzytkownika();
-  const lista = await wszystkieProdukty();
+  const [lista, pliki] = await Promise.all([wszystkieProdukty(), plikiProduktow()]);
+  const zPlikiem = new Set(pliki.map((p) => p.slug));
 
   return (
     <div className="space-y-8">
@@ -43,6 +45,9 @@ export default async function Produkty() {
                   <p className="text-sm text-muted">
                     {kategorie.find((k) => k.id === p.kategoria)?.nazwa ?? p.kategoria}
                     {p.cenaPrzedGr !== null && ", w obniżce"}
+                    {p.kategoria === "ebooki" && !zPlikiem.has(p.slug) && (
+                      <strong className="text-amber-800">, brak pliku</strong>
+                    )}
                   </p>
                 </div>
                 <div className="basis-36">
