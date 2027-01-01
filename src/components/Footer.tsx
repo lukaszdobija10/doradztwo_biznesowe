@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { KONTENER } from "@/components/ui";
+import { dokumentyGotowe } from "@/lib/dokumenty";
 import { PANEL_URL, kontakt } from "@/lib/site";
 
 const kolumny = [
@@ -20,11 +21,16 @@ const kolumny = [
     ],
   },
   {
-    // Tu dojdą regulamin i polityka prywatności, gdy będą gotowe.
     tytul: "Informacje",
     linki: [
       ["O mnie", "/o-mnie"],
       ["Kontakt", "/kontakt"],
+      ...(dokumentyGotowe
+        ? [
+            ["Regulamin", "/regulamin"],
+            ["Polityka prywatności", "/polityka-prywatnosci"],
+          ]
+        : []),
     ],
   },
 ];

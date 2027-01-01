@@ -19,7 +19,7 @@ export default async function StronaKoszyka() {
         <WidokKoszyka
           produkty={(await oferta()).filter(doKoszyka)}
           sposoby={dostepne}
-          regulamin={regulaminUrl() || "/"}
+          regulamin={regulaminUrl() || "/regulamin"}
           test={trybTestowy() && dostepne.includes("online")}
         />
       </Sekcja>

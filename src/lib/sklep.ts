@@ -1,5 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
+import { dokumentyGotowe } from "@/lib/dokumenty";
 import { maBaze } from "@/lib/prisma";
 import { pobierzUzytkownika } from "@/lib/sesja";
 
@@ -17,7 +18,7 @@ export type Sposob = "zapytanie" | "przelew" | "online";
  * publiczną kartą testową Stripe i dostać prawdziwego e-booka.
  */
 export async function sposoby(): Promise<Sposob[]> {
-  const zakupy = maBaze() && Boolean(process.env.REGULAMIN_URL);
+  const zakupy = maBaze() && Boolean(regulaminUrl());
   const stripeGotowy =
     maBaze() && Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
   const online = stripeGotowy && (trybTestowy() ? Boolean(await pobierzUzytkownika()) : zakupy);
@@ -31,7 +32,8 @@ export async function sposoby(): Promise<Sposob[]> {
 /** Wszystko, co nie jest kluczem produkcyjnym, traktujemy jak test. */
 export const trybTestowy = () => !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "");
 
-export const regulaminUrl = () => process.env.REGULAMIN_URL || "";
+/** Pusty, dopóki dokumenty w `dokumenty.ts` nie są uzupełnione. */
+export const regulaminUrl = () => (dokumentyGotowe && process.env.REGULAMIN_URL) || "";
 
 export const numerZamowienia = (id: number) => `LD-${id}`;
 

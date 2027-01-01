@@ -154,6 +154,10 @@ export default function FormularzZamowienia({
           <a href={regulamin} target="_blank" rel="noreferrer" className="underline">
             regulamin
           </a>
+          . Jak używam Twoich danych, opisuje{" "}
+          <a href="/polityka-prywatnosci" target="_blank" rel="noreferrer" className="underline">
+            polityka prywatności
+          </a>
           .
         </>,
       )}
