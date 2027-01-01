@@ -20,6 +20,7 @@ export type ZadanieWiersz = {
   priorytet: Priorytet;
   termin: Date | null;
   zrobioneO: Date | null;
+  cel?: { tytul: string } | null;
 };
 
 export default function WierszZadania({
@@ -52,8 +53,9 @@ export default function WierszZadania({
         </button>
       </form>
 
-      <span className={`flex-1 text-[15px] ${zrobione ? "text-black/35 line-through" : ""}`}>
+      <span className={`min-w-0 flex-1 break-words text-[15px] ${zrobione ? "text-black/35 line-through" : ""}`}>
         {zadanie.tresc}
+        {zadanie.cel && <span className="block text-sm text-muted">Cel: {zadanie.cel.tytul}</span>}
       </span>
 
       {zadanie.priorytet !== "NORMALNY" && (

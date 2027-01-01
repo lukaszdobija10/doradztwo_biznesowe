@@ -3,7 +3,7 @@ import { ADRES } from "@/lib/site";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/panel", "/logowanie"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/panel", "/logowanie", "/zamowienie"] },
     sitemap: `${ADRES}/sitemap.xml`,
   };
 }

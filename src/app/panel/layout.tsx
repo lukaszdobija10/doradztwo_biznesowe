@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
 import Nav from "@/components/panel/Nav";
 import { signOut } from "@/lib/auth";
 import { wymagajUzytkownika } from "@/lib/sesja";
+import { doObslugi } from "@/server/dane";
 
 export const metadata: Metadata = {
   // `absolute` zamiast `default`: panel nie dokleja do tytułu ogona
@@ -16,62 +16,51 @@ export const metadata: Metadata = {
 export default async function PanelLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // Sprawdzenie jest tutaj, a mimo to powtarza się w każdej akcji zapisu.
-  // Layout nie chroni Server Actions — te wywoływane są bezpośrednio,
-  // z pominięciem drzewa komponentów.
-  const uzytkownik = await wymagajUzytkownika();
+  // Sprawdzenie jest tutaj, a mimo to powtarza się na każdej stronie i w każdej
+  // akcji zapisu: layout nie chroni Server Actions ani nawigacji po panelu.
+  await wymagajUzytkownika();
+  const nowe = await doObslugi();
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f6f4]">
-      <header className="bg-ink">
-        <div className="mx-auto flex h-[72px] max-w-[1100px] items-center justify-between gap-6 px-6">
-          <div className="flex items-center gap-10">
-            <Link href="/panel" className="text-base font-bold text-white">
-              Panel
-            </Link>
-            <div className="hidden md:block">
-              <Nav />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <Link href="/" className="hidden text-sm text-white/60 hover:text-lime sm:block">
-              Strona
-            </Link>
-
-            {uzytkownik.obrazek && (
-              <Image
-                src={uzytkownik.obrazek}
-                alt=""
-                width={32}
-                height={32}
-                className="rounded-full"
-                unoptimized
-              />
-            )}
-
-            <form
-              action={async () => {
-                "use server";
-                await signOut({ redirectTo: "/" });
-              }}
-            >
-              <button
-                type="submit"
-                className="rounded-full border border-white/25 px-4 py-2 text-sm text-white transition-colors hover:border-lime hover:text-lime"
-              >
-                Wyloguj
-              </button>
-            </form>
+    <div className="min-h-screen bg-[#f6f6f4] lg:flex">
+      <header className="bg-ink text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:overflow-y-auto">
+        <div className="flex items-center justify-between gap-4 px-4 py-4 lg:px-7 lg:py-8">
+          <Link href="/panel" className="font-bold">
+            Łukasz Dobija
+          </Link>
+          <div className="lg:hidden">
+            <Wyloguj />
           </div>
         </div>
-
-        <div className="border-t border-white/10 px-6 py-3 md:hidden">
-          <Nav />
+        <div className="px-4 pb-3 lg:flex-1">
+          <Nav nowe={nowe} />
+        </div>
+        <div className="hidden items-center justify-between px-7 py-6 lg:flex">
+          <Link href="/" className="text-sm text-white/75 hover:text-lime">
+            Strona
+          </Link>
+          <Wyloguj />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1100px] flex-1 px-6 py-10">{children}</main>
+      <main className="mx-auto w-full max-w-[1100px] min-w-0 flex-1 px-4 py-8 sm:px-8 lg:py-10">
+        {children}
+      </main>
     </div>
+  );
+}
+
+function Wyloguj() {
+  return (
+    <form
+      action={async () => {
+        "use server";
+        await signOut({ redirectTo: "/" });
+      }}
+    >
+      <button type="submit" className="min-h-11 cursor-pointer text-sm text-white/75 hover:text-lime">
+        Wyloguj
+      </button>
+    </form>
   );
 }

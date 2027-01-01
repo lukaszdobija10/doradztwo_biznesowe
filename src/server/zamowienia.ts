@@ -1,0 +1,235 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+
+import type { RodzajZamowienia } from "@/generated/prisma/enums";
+import { zlGr } from "@/lib/kwoty";
+import { wyslijDoKlienta, wyslijDoMnie } from "@/lib/mail";
+import { brutto, type Produkt } from "@/lib/oferta";
+import { prisma } from "@/lib/prisma";
+import { adresStrony, daneDoPrzelewu, numerZamowienia, stripe } from "@/lib/sklep";
+import { kontakt } from "@/lib/site";
+
+export type NoweZamowienie = {
+  rodzaj: RodzajZamowienia;
+  imie: string;
+  email: string;
+  wiadomosc?: string;
+  firma?: string;
+  nip?: string;
+  adresFirmy?: string;
+  zgodaCyfrowa?: boolean;
+  produkty: Produkt[];
+};
+
+/** Tyle zgłoszeń z jednego adresu e-mail przyjmujemy w ciągu godziny. */
+const LIMIT_NA_GODZINE = 5;
+
+/** Zapisuje zamówienie lub zapytanie. `null` oznacza przekroczony limit. */
+export async function zapiszZamowienie(dane: NoweZamowienie) {
+  const { produkty, zgodaCyfrowa, ...klient } = dane;
+  const teraz = new Date();
+
+  const ostatnie = await prisma.zamowienie.count({
+    where: { email: klient.email, utworzone: { gt: new Date(teraz.getTime() - 3_600_000) } },
+  });
+  if (ostatnie >= LIMIT_NA_GODZINE) return null;
+
+  const pozycje = produkty.map((p) => ({
+    slug: p.slug,
+    nazwa: p.nazwa,
+    nettoGr: Math.round((p.netto ?? 0) * 100),
+    bruttoGr: Math.round(brutto(p) * 100),
+  }));
+  const platne = klient.rodzaj !== "ZAPYTANIE";
+
+  return prisma.zamowienie.create({
+    data: {
+      ...klient,
+      token: randomBytes(24).toString("base64url"),
+      status: platne ? "OCZEKUJE" : "NOWE",
+      nettoGr: pozycje.reduce((s, p) => s + p.nettoGr, 0),
+      bruttoGr: pozycje.reduce((s, p) => s + p.bruttoGr, 0),
+      regulaminO: platne ? teraz : null,
+      cyfroweO: platne && zgodaCyfrowa ? teraz : null,
+      pozycje: { create: pozycje },
+    },
+    include: { pozycje: true },
+  });
+}
+
+export const zamowieniePoTokenie = (token: string) =>
+  prisma.zamowienie.findUnique({ where: { token }, include: { pozycje: true } });
+
+export type PelneZamowienie = NonNullable<Awaited<ReturnType<typeof zamowieniePoTokenie>>>;
+
+const adresZamowienia = (z: { token: string }) => `${adresStrony()}/zamowienie/${z.token}`;
+
+const listaPozycji = (z: PelneZamowienie) => [
+  ...z.pozycje.map((p) => `- ${p.nazwa}, ${zlGr(p.bruttoGr)} brutto`),
+  `Razem: ${zlGr(z.bruttoGr)} brutto (${zlGr(z.nettoGr)} netto)`,
+];
+
+const PODPIS = ["", "Łukasz Dobija", `tel. ${kontakt.telefon}`];
+
+/** Potwierdzenie dla klienta i powiadomienie dla właściciela. */
+export async function powiadomONowym(z: PelneZamowienie) {
+  const numer = numerZamowienia(z.id);
+  const przelew = daneDoPrzelewu(z.id);
+
+  await Promise.all([
+    wyslijDoKlienta({
+      do: z.email,
+      temat: `Zamówienie ${numer}`,
+      tresc: [
+        `Dziękuję za zamówienie ${numer}.`,
+        "",
+        ...listaPozycji(z),
+        "",
+        ...(z.rodzaj === "PRZELEW"
+          ? [
+              "Dane do przelewu:",
+              `Odbiorca: ${przelew.odbiorca}`,
+              `Numer konta: ${przelew.konto}`,
+              `Kwota: ${zlGr(z.bruttoGr)}`,
+              `Tytuł: ${przelew.tytul}`,
+            ]
+          : ["Płatność online dokończysz na stronie zamówienia."]),
+        "",
+        `Status zamówienia: ${adresZamowienia(z)}`,
+        ...PODPIS,
+      ].join("\n"),
+    }),
+    wyslijDoMnie({
+      temat: `Nowe zamówienie ${numer}: ${z.imie}`,
+      odpowiedzDo: z.email,
+      tresc: [
+        `Płatność: ${z.rodzaj === "PRZELEW" ? "przelew" : "online"}`,
+        `Imię: ${z.imie}`,
+        `E-mail: ${z.email}`,
+        ...(z.firma ? [`Firma: ${z.firma}`] : []),
+        ...(z.nip ? [`NIP: ${z.nip}`] : []),
+        ...(z.adresFirmy ? [`Adres: ${z.adresFirmy}`] : []),
+        "",
+        ...listaPozycji(z),
+        "",
+        z.wiadomosc || "(bez wiadomości)",
+        "",
+        `Panel: ${adresStrony()}/panel/zamowienia/${z.id}`,
+      ].join("\n"),
+    }),
+  ]);
+}
+
+/**
+ * Oznacza zamówienie jako opłacone. Bezpieczne przy wielokrotnym wywołaniu:
+ * Stripe ponawia powiadomienia, a strona zamówienia sprawdza płatność sama.
+ * E-maile idą tylko za pierwszym razem. Wpłata po anulowaniu też jest
+ * zapisywana, żeby pieniądze nigdy nie zniknęły z oczu.
+ */
+export async function oznaczOplacone(id: number, platnosc?: string) {
+  const wynik = await prisma.zamowienie.updateMany({
+    where: { id, oplaconeO: null },
+    data: { oplaconeO: new Date(), ...(platnosc ? { stripePlatnosc: platnosc } : {}) },
+  });
+  await prisma.zamowienie.updateMany({
+    where: { id, oplaconeO: { not: null }, status: { in: ["NOWE", "OCZEKUJE", ...(wynik.count ? (["ANULOWANE"] as const) : [])] } },
+    data: { status: "OPLACONE" },
+  });
+  if (wynik.count !== 1) return;
+
+  const z = await prisma.zamowienie.findUnique({ where: { id }, include: { pozycje: true } });
+  if (!z) return;
+  const numer = numerZamowienia(id);
+  await Promise.all([
+    wyslijDoKlienta({
+      do: z.email,
+      temat: `Zamówienie ${numer}: płatność dotarła`,
+      tresc: [
+        `Płatność za zamówienie ${numer} dotarła. Dziękuję.`,
+        "",
+        ...listaPozycji(z),
+        "",
+        "E-booki wysyłam na ten adres e-mail. W sprawie terminu szkolenia odezwę się osobno.",
+        "",
+        `Status zamówienia: ${adresZamowienia(z)}`,
+        ...PODPIS,
+      ].join("\n"),
+    }),
+    wyslijDoMnie({
+      temat: `Opłacone zamówienie ${numer}: ${z.imie}`,
+      odpowiedzDo: z.email,
+      tresc: [
+        `Zamówienie ${numer} jest opłacone. Do realizacji:`,
+        "",
+        ...listaPozycji(z),
+        "",
+        `Klient: ${z.imie}, ${z.email}`,
+        `Panel: ${adresStrony()}/panel/zamowienia/${z.id}`,
+      ].join("\n"),
+    }),
+  ]);
+}
+
+const idPlatnosci = (p: string | { id: string } | null) => (typeof p === "string" ? p : p?.id);
+
+/**
+ * Adres płatności Stripe dla zamówienia. Otwarta sesja jest używana ponownie,
+ * żeby klient nie mógł zapłacić dwa razy w dwóch kartach.
+ */
+export async function adresPlatnosci(z: PelneZamowienie): Promise<string> {
+  const powrot = adresZamowienia(z);
+  if (z.rodzaj !== "ONLINE" || z.status !== "OCZEKUJE") return powrot;
+
+  if (z.stripeSesja) {
+    const sesja = await stripe().checkout.sessions.retrieve(z.stripeSesja);
+    if (sesja.status === "open" && sesja.url) return sesja.url;
+    // „complete” bez wpłaty to płatność w toku; nie zaczynamy drugiej.
+    if (sesja.status === "complete") return powrot;
+  }
+
+  const sesja = await stripe().checkout.sessions.create({
+    mode: "payment",
+    locale: "pl",
+    customer_email: z.email,
+    line_items: z.pozycje.map((p) => ({
+      quantity: 1,
+      price_data: {
+        currency: "pln",
+        unit_amount: p.bruttoGr,
+        product_data: { name: p.nazwa },
+      },
+    })),
+    // Własny klucz i brak client_reference_id: jeśli to samo konto Stripe
+    // obsługuje inny sklep, tamten webhook pominie tę płatność.
+    metadata: { ldZamowienie: z.token },
+    success_url: powrot,
+    cancel_url: powrot,
+  });
+  await prisma.zamowienie.update({ where: { id: z.id }, data: { stripeSesja: sesja.id } });
+  if (!sesja.url) throw new Error("Stripe nie zwrócił adresu płatności.");
+  return sesja.url;
+}
+
+/** Sprawdza w Stripe, czy wpłata doszła, gdyby webhook się spóźnił. */
+export async function sprawdzPlatnosc(z: PelneZamowienie): Promise<boolean> {
+  if (z.rodzaj !== "ONLINE" || z.status !== "OCZEKUJE" || !z.stripeSesja) return false;
+  try {
+    const sesja = await stripe().checkout.sessions.retrieve(z.stripeSesja);
+    if (sesja.payment_status !== "paid") return false;
+    await oznaczOplacone(z.id, idPlatnosci(sesja.payment_intent));
+    return true;
+  } catch (e) {
+    console.error(`Stripe: nie udało się sprawdzić zamówienia ${z.id}.`, e);
+    return false;
+  }
+}
+
+/** Zamyka otwartą płatność, żeby nie dało się opłacić anulowanego zamówienia. */
+export async function zamknijPlatnosc(stripeSesja: string) {
+  try {
+    await stripe().checkout.sessions.expire(stripeSesja);
+  } catch {
+    // Sesja mogła już wygasnąć albo zostać opłacona; wpłatę zapisze webhook.
+  }
+}

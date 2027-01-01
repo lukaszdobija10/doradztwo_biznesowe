@@ -21,9 +21,12 @@ Podanie danych jest dobrowolne, ale bez imienia i adresu e-mail nie odpowiem na 
 ## 3. Komu przekazuję dane
 
 - dostawcy hostingu strony i poczty e-mail: Hostinger `[__ pełna nazwa i adres spółki z umowy]`
+- operator płatności online, jeśli klient wybierze tę opcję: `[__ Stripe, do uzupełnienia po uruchomieniu]`
 - bankowi i operatorowi BLIK, gdy płacisz przelewem lub BLIKIEM
 - biuru rachunkowemu: `[__ jeśli dotyczy]`
 - organom, gdy wymaga tego prawo
+
+`[__ do sprawdzenia przez prawnika: zapytania i zamówienia są zapisywane w bazie danych strony; ustalić okres przechowywania]`
 
 Przekazywanie danych poza Europejski Obszar Gospodarczy: `[__ nie / tak, podstawa]`.
 

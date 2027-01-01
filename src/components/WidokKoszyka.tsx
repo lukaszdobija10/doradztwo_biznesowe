@@ -3,11 +3,27 @@
 import Link from "next/link";
 import { useState } from "react";
 import ContactForm from "@/components/ContactForm";
+import FormularzZamowienia from "@/components/FormularzZamowienia";
 import { useKoszyk } from "@/components/Koszyk";
 import { przycisk } from "@/components/ui";
 import { brutto, sumaBrutto, sumaNetto, znajdzProdukt, zl } from "@/lib/oferta";
 
-export default function WidokKoszyka() {
+type Sposob = "zapytanie" | "przelew" | "online";
+
+const OPIS: Record<Sposob, { nazwa: string; opis: string }> = {
+  online: { nazwa: "Płatność online", opis: "Płacisz od razu, na przykład BLIK-iem lub kartą." },
+  przelew: { nazwa: "Przelew", opis: "Dostajesz dane do przelewu, realizacja po wpłacie." },
+  zapytanie: { nazwa: "Zapytanie", opis: "Nic nie płacisz. Odpisuję i ustalamy szczegóły." },
+};
+
+export default function WidokKoszyka({
+  sposoby,
+  regulamin,
+}: {
+  sposoby: Sposob[];
+  regulamin: string;
+}) {
+  const [sposob, setSposob] = useState<Sposob>(sposoby[0]);
   const { slugi, usun, wyczysc, gotowy } = useKoszyk();
   // Po wysłaniu koszyk się czyści, ale potwierdzenie ma zostać na ekranie.
   const [wyslane, setWyslane] = useState(false);
@@ -62,20 +78,58 @@ export default function WidokKoszyka() {
               <span className="text-sm text-muted">z VAT, {zl(sumaNetto(pozycje))} netto</span>
             </span>
           </div>
-          <p className="text-muted">
-            Wysyłasz zapytanie, teraz nic nie płacisz. Odpiszę w ciągu jednego dnia roboczego i ustalimy szczegóły oraz płatność.
-          </p>
+          {sposob === "zapytanie" && (
+            <p className="text-muted">
+              Wysyłasz zapytanie, teraz nic nie płacisz. Odpiszę w ciągu jednego dnia roboczego i ustalimy szczegóły oraz płatność.
+            </p>
+          )}
         </div>
       )}
-      <ContactForm
-        cta="Wyślij zapytanie"
-        produkty={slugi}
-        wiadomoscWymagana={false}
-        poWyslaniu={() => {
-          setWyslane(true);
-          wyczysc();
-        }}
-      />
+      <div className="flex flex-col gap-6">
+        {sposoby.length > 1 && !wyslane && (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-3 text-xl font-bold">Jak chcesz kupić?</legend>
+            {sposoby.map((s) => (
+              <label
+                key={s}
+                className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-4 has-checked:border-ink has-checked:bg-panel"
+              >
+                <input
+                  type="radio"
+                  name="wybor-sposobu"
+                  value={s}
+                  checked={sposob === s}
+                  onChange={() => setSposob(s)}
+                  className="mt-1 size-4 accent-ink"
+                />
+                <span>
+                  <strong className="block">{OPIS[s].nazwa}</strong>
+                  <span className="text-sm text-muted">{OPIS[s].opis}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {sposob === "zapytanie" ? (
+          <ContactForm
+            cta="Wyślij zapytanie"
+            produkty={slugi}
+            wiadomoscWymagana={false}
+            poWyslaniu={() => {
+              setWyslane(true);
+              wyczysc();
+            }}
+          />
+        ) : (
+          <FormularzZamowienia
+            sposob={sposob}
+            produkty={slugi}
+            regulamin={regulamin}
+            zEbookiem={pozycje.some((p) => p.kategoria === "ebooki")}
+            poZlozeniu={wyczysc}
+          />
+        )}
+      </div>
     </div>
   );
 }

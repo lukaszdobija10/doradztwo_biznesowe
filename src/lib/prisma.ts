@@ -1,35 +1,32 @@
-import { PrismaPg } from "@prisma/adapter-pg";
+import "server-only";
+
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 import { PrismaClient } from "@/generated/prisma/client";
 
-// Next.js przeładowuje moduły przy każdej zmianie pliku w trybie deweloperskim.
-// Bez tego cache'u każde przeładowanie tworzyłoby nową pulę połączeń i szybko
-// wyczerpałoby limit połączeń PostgreSQL.
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
-};
+import { gotowaBaza, polaczenie } from "./baza";
+
+export { maBaze } from "./baza";
 
 function utworzKlienta() {
-  const connectionString = process.env.DATABASE_URL;
-
-  // Podczas budowania Next.js wczytuje moduły panelu, ale nie pyta bazy. Strona
-  // publiczna ma się więc zbudować także tam, gdzie bazy nie ma.
-  const budowanie = process.env.NEXT_PHASE === "phase-production-build";
-
-  if (!connectionString && !budowanie) {
-    throw new Error(
-      "Brak zmiennej DATABASE_URL. Skopiuj .env.example do .env i uzupełnij połączenie do bazy.",
-    );
-  }
-
   return new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaMariaDb({ ...polaczenie(), connectionLimit: 5 }),
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+  }).$extends({
+    query: {
+      // Tabele zakładają się same przed pierwszym zapytaniem (src/lib/baza.ts).
+      async $allOperations({ args, query }) {
+        await gotowaBaza();
+        return query(args);
+      },
+    },
   });
 }
 
-export const prisma = globalForPrisma.prisma ?? utworzKlienta();
+// Next.js przeładowuje moduły przy każdej zmianie pliku w trybie deweloperskim.
+// Bez tego cache'u każde przeładowanie tworzyłoby nową pulę połączeń.
+const g = globalThis as unknown as {
+  ldPrisma?: ReturnType<typeof utworzKlienta>;
+};
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+export const prisma = (g.ldPrisma ??= utworzKlienta());

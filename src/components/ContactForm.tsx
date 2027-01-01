@@ -5,7 +5,7 @@ import { przycisk } from "@/components/ui";
 import { wyslijZapytanie, type StanFormularza } from "@/server/zapytanie-actions";
 
 const POCZATEK: StanFormularza = { status: "nowy" };
-const POLE =
+export const POLE =
   "w-full rounded-[10px] border border-[#6b7a74] bg-lime-ink px-4 py-3.5 text-white placeholder:text-sage aria-invalid:border-[#ff9b8a]";
 
 export default function ContactForm({
@@ -134,7 +134,7 @@ export default function ContactForm({
   );
 }
 
-function Pole({
+export function Pole({
   id,
   etykieta,
   blad,

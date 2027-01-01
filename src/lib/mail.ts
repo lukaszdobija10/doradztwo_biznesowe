@@ -2,23 +2,18 @@ import "server-only";
 import nodemailer from "nodemailer";
 import { kontakt } from "@/lib/site";
 
-/**
- * Wysyła wiadomość na skrzynkę właściciela. Zwraca false, gdy się nie udało;
- * formularz podaje wtedy telefon i e-mail, zamiast udawać, że wszystko poszło.
- */
-export async function wyslijDoMnie(mail: {
-  temat: string;
-  tresc: string;
-  odpowiedzDo: string;
-}): Promise<boolean> {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, KONTAKT_EMAIL } = process.env;
+type Mail = { temat: string; tresc: string };
+
+/** Zwraca false, gdy się nie udało; wywołujący decyduje, co pokazać klientowi. */
+async function wyslij(mail: Mail & { do: string; odpowiedzDo?: string }): Promise<boolean> {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
 
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
     if (process.env.NODE_ENV === "production") {
-      console.error("Formularz: brak konfiguracji SMTP, wiadomość nie została wysłana.");
+      console.error("Poczta: brak konfiguracji SMTP, wiadomość nie została wysłana.");
       return false;
     }
-    console.info(`[mail, tryb lokalny] ${mail.temat}\n${mail.tresc}`);
+    console.info(`[mail, tryb lokalny] do ${mail.do}: ${mail.temat}\n${mail.tresc}`);
     return true;
   }
 
@@ -33,14 +28,22 @@ export async function wyslijDoMnie(mail: {
       })
       .sendMail({
         from: { name: "Strona lukaszdobija.pl", address: SMTP_USER },
-        to: KONTAKT_EMAIL || kontakt.email,
+        to: mail.do,
         replyTo: mail.odpowiedzDo,
         subject: mail.temat,
         text: mail.tresc,
       });
     return true;
   } catch (e) {
-    console.error("Formularz: wysyłka nie powiodła się.", e);
+    console.error("Poczta: wysyłka nie powiodła się.", e);
     return false;
   }
 }
+
+/** Wiadomość na skrzynkę właściciela. */
+export const wyslijDoMnie = (mail: Mail & { odpowiedzDo: string }) =>
+  wyslij({ ...mail, do: process.env.KONTAKT_EMAIL || kontakt.email });
+
+/** Wiadomość do klienta, który złożył zamówienie. */
+export const wyslijDoKlienta = (mail: Mail & { do: string }) =>
+  wyslij({ ...mail, odpowiedzDo: process.env.KONTAKT_EMAIL || kontakt.email });

@@ -1,26 +1,28 @@
 # lukaszdobija.pl
 
 Strona wizytówkowa (odwzorowanie wersji z Zyro/Hostinger) plus prywatny panel
-właściciela: notatki, zadania i skróty do aplikacji.
+właściciela: zamówienia, zadania, cele, notatki, finanse, zdrowie i dom.
 
 ## Uruchomienie
 
 ```bash
-./scripts/baza-lokalna.sh start   # PostgreSQL na 127.0.0.1:55432
-npm run dev                       # http://localhost:3410
+npm run dev   # http://localhost:3410
 ```
 
-Pierwsze uruchomienie: `cp .env.example .env`, uzupełnić, `npm run db:migrate`.
+Pierwsze uruchomienie: `cp .env.example .env` i uzupełnić. Strona działa bez bazy;
+panel i zamówienia potrzebują MySQL lub MariaDB w `DATABASE_URL`.
 
 ## Stack
 
 Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 ·
-Prisma 7 + PostgreSQL · Auth.js v5 (logowanie Google)
+Prisma 7 + MySQL/MariaDB · Auth.js v5 (logowanie Google)
 
 ## Struktura
 
 - `src/app/(strona)/` — część publiczna: `/`, `/o-mnie`, `/sklep`, `/sklep/[slug]`, `/narzedzia`, `/kontakt`, `/koszyk`
-- `src/app/panel/` — część prywatna: start, notatki, zadania, aplikacje
+- `src/app/panel/` — część prywatna: start, zamówienia, zadania, cele, notatki, aplikacje, finanse, zdrowie, dom
+- `src/app/(strona)/zamowienie/[token]` — strona zamówienia dla klienta
+- `src/app/api/stripe/webhook` — powiadomienia o płatnościach
 - `src/app/logowanie/` — ekran logowania Google
 - `src/proxy.ts` — odsiewa niezalogowanych, zanim żądanie dotrze do `/panel`
 - `src/lib/sesja.ts` — warstwa dostępu do danych; każde zapytanie panelu idzie tędy
@@ -53,19 +55,17 @@ pokazuje komunikat, czego brakuje.
 
 ## Baza
 
-Lokalnie korzystamy z tego samego klastra PostgreSQL co CRM
-(`~/.local/pgdata-crm`, port 55432), ale w osobnej bazie `panel_dev` i pod
-osobną rolą `panel`.
+Aplikacja sama wykonuje brakujące pliki z `prisma/migrations` przed pierwszym
+zapytaniem (`src/lib/baza.ts`). Zmiana schematu: nowy katalog, np. `0002_opis`,
+z plikiem `migration.sql`; wykonanych migracji nie edytuj.
 
 ```bash
-npm run db:migrate   # zmiana schematu + migracja
 npm run db:studio    # podgląd danych
-npm run db:deploy    # migracje na produkcji
 ```
 
-Nowa strona publiczna na Hostingerze: patrz [WDROZENIE.md](WDROZENIE.md).
+Wdrożenie strony i panelu na Hostingerze: patrz [WDROZENIE.md](WDROZENIE.md).
 
-## Wdrożenie panelu i starszej wersji, gałąź `main` (VPS crm.lddb.pl — 186.240.144.109)
+## Stary panel, gałąź `main`, do wyłączenia (VPS crm.lddb.pl — 186.240.144.109)
 
 Strona siedzi obok TIP4ME (:3000) i CRM (:3100), tym samym wzorem co TIP4ME:
 
@@ -106,5 +106,5 @@ Strona nie pokazuje pustych miejsc: element pojawia się dopiero po uzupełnieni
 | Opinie klientów | `opinie` w `src/lib/site.ts` |
 | Regulamin i polityka prywatności: projekty do sprawdzenia przez prawnika, potem podstrony i linki w stopce | `dokumenty/`, `src/components/Footer.tsx` |
 | Skrzynka do wysyłki formularza (`SMTP_*`) | `.env` |
-| Płatności: koszyk wysyła dziś zapytanie, bez płatności | decyzja o bramce |
+| Przelew i płatności online: wyłączone do czasu regulaminu | `WDROZENIE.md` |
 | Adres firmy w dokumentach, stawka VAT na e-booki (dziś 23%, `VAT_PROCENT` w `src/lib/oferta.ts`) do potwierdzenia z księgowością | `dokumenty/` |

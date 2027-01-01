@@ -10,21 +10,21 @@
     "build": "prisma generate && next build --webpack",
     "start": "next start -p ${PORT:-3410} -H ${HOST:-0.0.0.0}",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio"
   },
   "dependencies": {
     "@fontsource-variable/roboto": "^6.0.1",
-    "@prisma/adapter-pg": "^7.10.0",
+    "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.0",
     "lucide-react": "^1.45.0",
+    "mariadb": "^3.5.4",
     "next": "16.5.3",
     "next-auth": "^5.0.0-beta.32",
     "nodemailer": "^11.4.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
+    "stripe": "^23.4.0",
     "zod": "^4.6.2"
   },
   "devDependencies": {

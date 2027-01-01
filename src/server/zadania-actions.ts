@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { zIso } from "@/lib/daty";
 import { prisma } from "@/lib/prisma";
 import { wymagajUzytkownika } from "@/lib/sesja";
 
@@ -13,7 +14,7 @@ const schemat = z.object({
   termin: z
     .string()
     .trim()
-    .transform((wartosc) => (wartosc ? new Date(wartosc) : null))
+    .transform((wartosc) => (wartosc ? zIso(wartosc) : null))
     .refine((data) => data === null || !Number.isNaN(data.getTime()), "Zła data"),
 });
 
@@ -27,11 +28,19 @@ export async function dodajZadanie(formData: FormData) {
   });
   if (!dane.success) return;
 
+  // Krok można dopiąć tylko do własnego celu.
+  const celId = String(formData.get("celId") ?? "");
+  const cel = celId
+    ? await prisma.cel.findFirst({ where: { id: celId, wlascicielId: uzytkownik.id } })
+    : null;
+  if (celId && !cel) return;
+
   await prisma.zadanie.create({
-    data: { ...dane.data, wlascicielId: uzytkownik.id },
+    data: { ...dane.data, celId: cel?.id, wlascicielId: uzytkownik.id },
   });
 
   revalidatePath("/panel/zadania");
+  revalidatePath("/panel/cele");
   revalidatePath("/panel");
 }
 
@@ -44,6 +53,7 @@ export async function przelaczZadanie(id: string, zrobione: boolean) {
   });
 
   revalidatePath("/panel/zadania");
+  revalidatePath("/panel/cele");
   revalidatePath("/panel");
 }
 
@@ -53,5 +63,6 @@ export async function usunZadanie(id: string) {
   await prisma.zadanie.deleteMany({ where: { id, wlascicielId: uzytkownik.id } });
 
   revalidatePath("/panel/zadania");
+  revalidatePath("/panel/cele");
   revalidatePath("/panel");
 }

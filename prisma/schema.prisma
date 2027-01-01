@@ -15,14 +15,14 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 model Uzytkownik {
   id      String  @id @default(cuid())
   email   String  @unique
   imie    String?
-  obrazek String?
+  obrazek String? @db.VarChar(1000)
 
   utworzony         DateTime  @default(now())
   ostatnieLogowanie DateTime?
@@ -30,12 +30,22 @@ model Uzytkownik {
   notatki   Notatka[]
   zadania   Zadanie[]
   aplikacje Aplikacja[]
+
+  cele        Cel[]
+  wpisy       Wpis[]
+  stale       StalaOplata[]
+  nawyki      Nawyk[]
+  pomiary     Pomiar[]
+  treningi    Trening[]
+  wazneDaty   WaznaData[]
+  listaDomowa PozycjaDomowa[]
 }
 
 model Notatka {
   id    String @id @default(cuid())
-  tytul String
-  tresc String @default("")
+  tytul String @db.VarChar(200)
+  // MySQL nie pozwala na wartość domyślną w kolumnie tekstowej, stąd brak @default.
+  tresc String @db.MediumText
 
   // Przypięte notatki lądują na górze listy i na stronie głównej panelu.
   przypieta Boolean @default(false)
@@ -57,7 +67,7 @@ enum Priorytet {
 
 model Zadanie {
   id        String    @id @default(cuid())
-  tresc     String
+  tresc     String    @db.VarChar(500)
   priorytet Priorytet @default(NORMALNY)
 
   // Sam termin bez godziny — zadania w panelu planuje się na dzień, nie na minutę.
@@ -68,6 +78,10 @@ model Zadanie {
 
   utworzone DateTime @default(now())
 
+  // Zadanie może być krokiem do celu; skasowanie celu zostawia samo zadanie.
+  celId String?
+  cel   Cel?    @relation(fields: [celId], references: [id], onDelete: SetNull)
+
   wlascicielId String
   wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
 
@@ -77,8 +91,8 @@ model Zadanie {
 model Aplikacja {
   id    String  @id @default(cuid())
   nazwa String
-  opis  String?
-  adres String
+  opis  String? @db.VarChar(300)
+  adres String  @db.VarChar(1000)
 
   // Emoji zamiast pliku z ikoną — kafelek ma być do dodania w dziesięć sekund,
   // bez wgrywania grafiki.
@@ -89,4 +103,212 @@ model Aplikacja {
   wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
 
   @@index([wlascicielId, kolejnosc])
+}
+
+// ---------------------------------------------------------------- Zamówienia
+//
+// Kwoty są w groszach (Int), a nazwy i ceny kopiowane z oferty w chwili
+// zakupu: późniejsza zmiana cennika nie może zmienić złożonego zamówienia.
+
+enum RodzajZamowienia {
+  ZAPYTANIE
+  PRZELEW
+  ONLINE
+}
+
+enum StatusZamowienia {
+  NOWE
+  OCZEKUJE
+  OPLACONE
+  ZREALIZOWANE
+  ANULOWANE
+}
+
+model Zamowienie {
+  id     Int              @id @default(autoincrement())
+  // Losowy klucz w adresie strony zamówienia. Numer dałoby się odgadnąć.
+  token  String           @unique
+  rodzaj RodzajZamowienia
+  status StatusZamowienia
+
+  imie      String  @db.VarChar(100)
+  email     String  @db.VarChar(200)
+  wiadomosc String? @db.Text
+
+  // Dane do faktury, jeśli klient je podał.
+  firma      String? @db.VarChar(200)
+  nip        String? @db.VarChar(20)
+  adresFirmy String? @db.VarChar(300)
+
+  nettoGr  Int @default(0)
+  bruttoGr Int @default(0)
+
+  // Kiedy klient zaakceptował regulamin i zgodził się na wysyłkę treści cyfrowej
+  // przed upływem 14 dni. Puste przy zwykłym zapytaniu.
+  regulaminO DateTime?
+  cyfroweO   DateTime?
+
+  stripeSesja    String?   @unique
+  stripePlatnosc String?
+  oplaconeO      DateTime?
+  zrealizowaneO  DateTime?
+
+  notatka   String?  @db.Text
+  utworzone DateTime @default(now())
+
+  pozycje PozycjaZamowienia[]
+
+  @@index([status, utworzone])
+  @@index([email, utworzone])
+  @@index([oplaconeO])
+}
+
+model PozycjaZamowienia {
+  id       Int    @id @default(autoincrement())
+  slug     String @db.VarChar(100)
+  nazwa    String @db.VarChar(200)
+  nettoGr  Int
+  bruttoGr Int
+
+  zamowienieId Int
+  zamowienie   Zamowienie @relation(fields: [zamowienieId], references: [id], onDelete: Cascade)
+}
+
+// ------------------------------------------------------------- Obszary życia
+
+model Cel {
+  id          String    @id @default(cuid())
+  tytul       String    @db.VarChar(200)
+  opis        String?   @db.Text
+  termin      DateTime? @db.Date
+  osiagnietyO DateTime?
+  utworzony   DateTime  @default(now())
+
+  // Krokami są zwykłe zadania, więc widać je też na liście zadań.
+  kroki Zadanie[]
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, osiagnietyO, termin])
+}
+
+enum TypWpisu {
+  PRZYCHOD
+  WYDATEK
+}
+
+model Wpis {
+  id        String   @id @default(cuid())
+  typ       TypWpisu
+  kwotaGr   Int
+  kategoria String   @db.VarChar(60)
+  opis      String?  @db.VarChar(200)
+  data      DateTime @db.Date
+
+  // Wypełnione, gdy wpis powstał z odhaczenia stałej opłaty. Para z miesiącem
+  // jest unikalna, więc podwójne kliknięcie nie zapisze opłaty dwa razy.
+  stalaId String?
+  stala   StalaOplata? @relation(fields: [stalaId], references: [id], onDelete: SetNull)
+  miesiac String?      @db.VarChar(7)
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@unique([stalaId, miesiac])
+  @@index([wlascicielId, data])
+}
+
+model StalaOplata {
+  id        String @id @default(cuid())
+  nazwa     String @db.VarChar(100)
+  kwotaGr   Int
+  kategoria String @db.VarChar(60)
+  dzien     Int
+  wpisy     Wpis[]
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, dzien])
+}
+
+model Nawyk {
+  id        String        @id @default(cuid())
+  nazwa     String        @db.VarChar(100)
+  utworzony DateTime      @default(now())
+  dni       DzienNawyku[]
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, utworzony])
+}
+
+model DzienNawyku {
+  nawykId String
+  nawyk   Nawyk    @relation(fields: [nawykId], references: [id], onDelete: Cascade)
+  data    DateTime @db.Date
+
+  @@id([nawykId, data])
+}
+
+model Pomiar {
+  id        String   @id @default(cuid())
+  rodzaj    String   @db.VarChar(60)
+  wartosc   Decimal  @db.Decimal(10, 2)
+  jednostka String   @db.VarChar(20)
+  data      DateTime @db.Date
+  utworzony DateTime @default(now())
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, rodzaj, data])
+}
+
+model Trening {
+  id      String   @id @default(cuid())
+  rodzaj  String   @db.VarChar(60)
+  minuty  Int
+  notatka String?  @db.VarChar(300)
+  data    DateTime @db.Date
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, data])
+}
+
+enum RodzajDaty {
+  URODZINY
+  OPLATA
+  DOKUMENT
+  INNE
+}
+
+model WaznaData {
+  id     String     @id @default(cuid())
+  nazwa  String     @db.VarChar(200)
+  rodzaj RodzajDaty
+  data   DateTime   @db.Date
+  coRok  Boolean    @default(false)
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, data])
+}
+
+model PozycjaDomowa {
+  id        String    @id @default(cuid())
+  lista     String    @db.VarChar(60)
+  tresc     String    @db.VarChar(200)
+  zrobioneO DateTime?
+  utworzona DateTime  @default(now())
+
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+
+  @@index([wlascicielId, lista])
 }

@@ -10,7 +10,9 @@ import {
   zl,
   type Produkt,
 } from "@/lib/oferta";
+import { maBaze } from "@/lib/prisma";
 import { kontakt } from "@/lib/site";
+import { zapiszZamowienie } from "@/server/zamowienia";
 
 type Dane = { imie: string; email: string; wiadomosc: string };
 
@@ -62,7 +64,26 @@ export async function wyslijZapytanie(
 
   const { imie, email, wiadomosc } = wynik.data;
   const zCena = produkty.filter((p) => p.netto !== undefined);
-  const ok = await wyslijDoMnie({
+
+  // Zapytanie trafia do panelu i na skrzynkę. Wystarczy, że zadziała jedno z nich.
+  let zapisane = false;
+  if (maBaze()) {
+    try {
+      zapisane = Boolean(
+        await zapiszZamowienie({
+          rodzaj: "ZAPYTANIE",
+          imie,
+          email: email.toLowerCase(),
+          wiadomosc: wiadomosc || undefined,
+          produkty,
+        }),
+      );
+    } catch (e) {
+      console.error("Zapytanie nie zostało zapisane w panelu.", e);
+    }
+  }
+
+  const wyslane = await wyslijDoMnie({
     temat: `${produkty.length ? "Zapytanie o ofertę" : "Wiadomość ze strony"}: ${imie}`,
     odpowiedzDo: email,
     tresc: [
@@ -83,7 +104,7 @@ export async function wyslijZapytanie(
     ].join("\n"),
   });
 
-  if (!ok) {
+  if (!wyslane && !zapisane) {
     return {
       status: "blad",
       komunikat: `Nie udało się wysłać wiadomości. Zadzwoń: ${kontakt.telefon} albo napisz na ${kontakt.email}.`,
