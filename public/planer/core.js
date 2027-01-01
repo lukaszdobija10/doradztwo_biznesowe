@@ -70,7 +70,9 @@ P.mh = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 P.id = () => Math.random().toString(36).slice(2, 9);
 
 /* ---------- Słowniki ---------- */
-P.AREAS = { sprzedaz: 'Sprzedaż e-commerce', zespol: 'Zespół i przywództwo', doradztwo: 'Doradztwo biznesowe', rozwoj: 'Rozwój osobisty', zycie: 'Zdrowie i życie prywatne' };
+P.AREAS = { majatek: 'Majątek', praca: 'Praca', rozwoj: 'Rozwój osobisty', zycie: 'Życie osobiste' };
+/* Wcześniejsze obszary zawodowe należą dziś do „Pracy”. */
+P.area = a => P.AREAS[a] ? a : 'praca';
 P.CATS = { strategia: 'Strategia', zespol: 'Zespół', operacje: 'Operacje', doradztwo: 'Doradztwo', rozwoj: 'Rozwój', prywatne: 'Prywatne' };
 P.KINDS = { tydzien: 'co tydzień', miesiac: 'ostatni dzień roboczy miesiąca', kwartal: 'druga środa ostatniego miesiąca kwartału' };
 P.LEVELS = { zbadaj: 'Zbadaj i przedstaw opcje', rekomenduj: 'Zarekomenduj, ja decyduję', dzialaj: 'Zdecyduj i poinformuj mnie', pelna: 'Pełna odpowiedzialność' };
@@ -80,7 +82,7 @@ P.LEVELS = { zbadaj: 'Zbadaj i przedstaw opcje', rekomenduj: 'Zarekomenduj, ja d
    kopii, który wczytuje się w Fundamencie. */
 P.defaults = {
   profile: () => ({ start: '08:00', end: '16:00', planFrom: 7, planTo: 20, direction: '', commitments: [], habits: [] }),
-  year: () => ({ focus: '', before: {}, misje: {}, goals: [], kurs: {}, stop: ['', '', ''], ratings: {}, review: {} }),
+  year: () => ({ focus: '', mozliwosci: '', deklaracja: [], before: {}, misje: {}, goals: [], kurs: {}, podroze: [], postawa: [], stop: ['', '', ''], ratings: {}, review: {} }),
   quarter: () => ({ focus: '', items: [], review: {} }),
   month: () => ({ focus: '', review: {}, ratings: {}, next: ['', '', ''] }),
   week: () => ({ focus: '', items: [1,2,3].map(i => ({ id: 'w' + i, name: '' })), deleg: [], review: {} }),
@@ -89,6 +91,20 @@ P.defaults = {
 P.make = key => {
   const i = key.indexOf('-'), t = i < 0 ? key : key.slice(0, i), a = key.slice(i + 1);
   return P.defaults[t](t === 'year' ? +a : a);
+};
+/* Uzupełnia kartę treścią z pliku: nie nadpisuje tego, co wpisane. Niezatwierdzone propozycje ustępują miejsca
+   własnym wpisom: pozycje znikają z listy, a nawyki przechodzą do zakończonych i można je wznowić. */
+P.dopisz = (key, data, plik, dzis) => {
+  const d = { ...P.make(key), ...P.clone(data) }, pusty = x => x === undefined || x === null || x === '', def = P.make(key);
+  for (const f in plik) {
+    const n = plik[f], o = d[f]; if (!(f in def) || Array.isArray(n) !== Array.isArray(def[f]) || typeof n !== typeof def[f]) continue;
+    if (Array.isArray(n)) {
+      const zost = f === 'habits' ? o.map(x => { if (!x.prop || x.until) return x; const y = { ...x, until: dzis }; delete y.prop; return y; }) : o.filter(x => !x.prop && x.name !== '');
+      const nazwy = new Set(zost.filter(x => !x.until).map(x => P.fold(x.name || ''))), zajete = new Set(zost.map(x => x.id));
+      d[f] = [...zost, ...n.filter(x => x && x.name && !nazwy.has(P.fold(x.name))).map(x => ({ ...x, id: x.id && !zajete.has(x.id) ? x.id : P.id() }))];
+    } else if (isO(n)) { d[f] = { ...o }; for (const k in n) if (pusty(d[f][k])) d[f][k] = n[k]; } else if (pusty(o)) d[f] = n;
+  }
+  return d;
 };
 P.keyYear = key => key === 'profile' ? 0 : +key.split('-')[1];
 
@@ -194,13 +210,13 @@ P.fold = s => String(s).replace(/[^\x00-\x7f]/g, c => c === 'ł' || c === 'Ł' ?
 /* Wypełnione karty od najnowszej; przy tym samym końcu okresu najpierw rok, potem kwartał, miesiąc i tydzień. */
 P.insights = docs => {
   const out = [], rank = { year: 0, quarter: 1, month: 2, week: 3, day: 4, before: 5 };
-  const put = (type, key, a, b, data) => {
-    const qa = P.REVIEWS[type].map(([g, f, q]) => [q, String((g ? (data[g] || {})[f] : data[f]) || '').trim()]).filter(x => x[1]);
+  const put = (type, key, a, b, data, wlasne = []) => {
+    const qa = [...wlasne, ...P.REVIEWS[type]].map(([g, f, q]) => [q, String((g ? (data[g] || {})[f] : data[f]) || '').trim()]).filter(x => x[1]);
     if (qa.length) out.push({ type, key, from: a, to: b, score: type === 'week' ? data.score || 0 : 0, qa });
   };
   for (const key in docs) {
     const d = docs[key], i = key.indexOf('-'), t = key.slice(0, i), a = key.slice(i + 1);
-    if (t === 'day') put(t, key, a, a, d);
+    if (t === 'day') put(t, key, a, a, d, ((docs['year-' + a.slice(0, 4)] || {}).postawa || []).map(x => ['postawa', x.id, x.name]));
     else if (t === 'week') put(t, key, P.weekDays(a)[0], P.weekDays(a)[6], d);
     else if (t === 'month') put(t, key, P.monthDays(a)[0], P.monthDays(a).pop(), d);
     else if (t === 'quarter') put(t, key, P.quarterDays(a)[0], P.quarterDays(a).pop(), d);

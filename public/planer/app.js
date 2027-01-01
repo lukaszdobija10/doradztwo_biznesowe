@@ -75,9 +75,9 @@ async function loadYear(y, force) {
   const got = await S.adapter.load(y), wait = pendRead();
   for (const key in got) {
     const cur = S.docs[key]; if (cur && cur.dirty) continue;
-    S.docs[key] = { data: got[key].data, base: P.clone(got[key].data), rev: got[key].rev, dirty: false, seq: 0 };
+    S.docs[key] = { data: { ...P.make(key), ...got[key].data }, base: P.clone(got[key].data), rev: got[key].rev, dirty: false, seq: 0 };
   }
-  for (const key in wait) if (P.keyYear(key) === y && !(S.docs[key] && S.docs[key].dirty)) S.docs[key] = { ...wait[key], dirty: true, seq: 1 };
+  for (const key in wait) if (P.keyYear(key) === y && !(S.docs[key] && S.docs[key].dirty)) S.docs[key] = { ...wait[key], data: { ...P.make(key), ...wait[key].data }, dirty: true, seq: 1 };
   S.years[y] = true;
   if (Object.keys(wait).some(k => P.keyYear(k) === y)) { clearTimeout(S.timer); S.timer = setTimeout(flush, 500); }
 }
@@ -112,7 +112,7 @@ function inp(key, path, o = {}) {
 }
 function area(key, path, o = {}) {
   const fit = () => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; };
-  const e = h('textarea', { ...base(key, path, o), rows: o.rows || 1, class: o.class, oninput: () => { put(key, path, e.value); fit(); o.live && o.live(e.value); }, onkeydown: ev => { if (o.single && ev.key === 'Enter') ev.preventDefault(); } });
+  const e = h('textarea', { ...base(key, path, o), rows: o.rows || 1, class: o.class, onpaste: o.paste, oninput: () => { put(key, path, e.value); fit(); o.live && o.live(e.value); }, onkeydown: ev => { if (o.single && ev.key === 'Enter') ev.preventDefault(); } });
   e.value = at(doc(key), path) ?? ''; fits.push(fit); return e;
 }
 let fits = [];
@@ -148,6 +148,23 @@ function del(key, path, id, name) {
     const a = at(doc(key), path), i = a.findIndex(x => x.id === id), was = a[i]; a.splice(i, 1); touch(key); render();
     toast('Usunięto' + (was.name ? ': ' + was.name : ' wpis'), 'Cofnij', () => { at(doc(key), path).splice(i, 0, was); touch(key); render(); });
   } }, '×');
+}
+/* Lista zdań do edycji w miejscu. Wklejony tekst z wieloma wierszami rozkłada się na osobne pozycje. */
+function wklej(key, path, id, item) {
+  return ev => {
+    const t = ev.clipboardData.getData('text').split(/\r?\n/).map(x => x.replace(/^\s*[*•–-]\s+/, '').trim()).filter(Boolean); if (t.length < 2) return;
+    ev.preventDefault(); const l = at(doc(key), path), i = l.findIndex(x => x.id === id);
+    if (!l[i].name) { l[i].name = t.shift(); delete l[i].prop; }
+    l.splice(i + 1, 0, ...t.map(name => ({ ...item(), id: P.id(), name }))); touch(key); render();
+  };
+}
+function zdania(key, path, label, ph, dodaj, o = {}) {
+  const item = o.item || (() => ({ name: '' })), l = at(doc(key), path).filter(o.tylko || (() => true));
+  return [h('ul', { class: 'zdania ' + (o.class || '') }, l.map(x => h('li', {}, o.przed && o.przed(x), h('div', { class: 'rosn' }, area(key, [...path, x.id, 'name'], { ph, label, single: 1, paste: wklej(key, path, x.id, item) }), prop(key, x), o.po && o.po(x)), del(key, path, x.id, x.name)))), add(key, path, item, dodaj)];
+}
+const OTW = {}; /* rozwinięcie sekcji przetrwa odświeżenie widoku */
+function zwijane(id, klasa, tytul, start, ...kids) {
+  return h('details', { class: 'zwij ' + klasa, open: OTW[id] ?? start, ontoggle: e => { OTW[id] = e.target.open; fits.forEach(f => f()); } }, h('summary', {}, tytul), kids);
 }
 function prop(key, obj) { return obj.prop ? h('span', { class: 'prop' }, 'Propozycja', btn('Zatwierdź', () => { delete obj.prop; touch(key); render(); }, 'link', 'Zatwierdź: ' + obj.name)) : null; }
 function toast(t, act, fn) {
@@ -278,7 +295,7 @@ function zdanie(key, path, label, ph) {
     pr && h('span', { class: 'prop' }, 'Propozycja', btn('Zatwierdź', () => { delete o.focusProp; touch(key); render(); }, 'link')));
 }
 function cascade(upto) {
-  const d = V.d, rows = [['Rok', 'rok', 'year-' + P.year(d)], ['Kwartał', 'kwartal', 'quarter-' + P.quarter(d)], ['Miesiąc', 'miesiac', 'month-' + P.ym(d)], ['Tydzień', 'tydzien', 'week-' + P.week(d)]].slice(0, upto);
+  const d = V.d, rows = [['Misja', 'rok', 'year-' + P.year(d)], ['Kwartał', 'kwartal', 'quarter-' + P.quarter(d)], ['Miesiąc', 'miesiac', 'month-' + P.ym(d)], ['Tydzień', 'tydzien', 'week-' + P.week(d)]].slice(0, upto);
   return h('nav', { class: 'kaskada', 'aria-label': 'Kierunek nadrzędny', style: '--n:' + rows.length }, rows.map(([t, v, k]) => { const f = doc(k).focus; return h('a', { href: hashOf(v, d) }, h('small', {}, t), h('span', { class: f ? '' : 'brak' }, f || 'Do ustalenia')); }));
 }
 
@@ -292,12 +309,14 @@ function dayView() {
   const left = [...d.top, ...d.tasks].filter(i => i.name && !i.done && !i.moved);
   const hours = []; for (let x = +prof.planFrom; x <= +prof.planTo; x++) hours.push(x);
   const habits = prof.habits.filter(x => x.name && P.due(x, s));
-  const clash = P.clashes(ag);
+  const clash = P.clashes(ag), yd = doc('year-' + s.slice(0, 4)), dekl = yd.deklaracja.filter(x => x.name), pyt = yd.postawa.filter(x => x.name);
+  const zdanieDnia = dekl.length && dekl[P.yearDays(s.slice(0, 4)).indexOf(s) % dekl.length].name;
   return [
     head(cap(P.DNI[P.dow(s) - 1]) + ', ' + dateLong(s), [hol ? hol + ', dzień ustawowo wolny' : 'Tydzień ' + +P.week(s).slice(6), d.closed && 'dzień zamknięty'].filter(Boolean).join(', '), 'dzień'),
     n > 0 && s === today && h('p', { class: 'info' }, 'Planer zawiera ' + pl(n, 'propozycję', 'propozycje', 'propozycji') + ' do zatwierdzenia lub zmiany. ', h('a', { href: '#fundament' }, 'Przejdź do Fundamentu')),
     emptyBox(),
     zdanie(key, ['top', 't1', 'name'], 'Najważniejszy rezultat dnia', 'Co musi być skończone, aby ten dzień był udany?'),
+    zdanieDnia && h('p', { class: 'dekl' }, h('a', { href: hashOf('rok', s), title: 'Moja deklaracja' }, zdanieDnia)),
     cascade(4),
     h('div', { class: 'dwa' }, h('div', {},
       sec('Priorytety i zadania', null,
@@ -314,7 +333,9 @@ function dayView() {
         sec('Nawyki', h('a', { href: hashOf('nawyki', s) }, 'Cały miesiąc'), habits.length ? h('ul', { class: 'lista nawyk' }, habits.map(x => h('li', {}, check(key, ['habits', x.id], x.name, { disabled: s > today }), h('label', { for: fid(key, ['habits', x.id]) }, x.name, h('small', {}, x.cue))))) : h('p', { class: 'pusto' }, 'Na ten dzień nie zaplanowano nawyków.')),
         sec('Notatki', null, area(key, ['notes'], { label: 'Notatki', rows: 4, ph: 'Ustalenia, pomysły, numery spraw' })),
         sec('Zamknięcie dnia', null, ask(key, ['close', 'win'], 'Co obiecałem sobie dziś i dotrzymałem?', '', 1), ask(key, ['close', 'lesson'], 'Co jutro zrobię inaczej?', '', 1),
-          s <= today && btn(d.closed ? 'Otwórz dzień ponownie' : 'Zamknij dzień', () => { put(key, ['closed'], d.closed ? undefined : 1); render(); if (d.closed) toast('Dzień zamknięty' + (left.length ? '. Niedokończone: ' + left.length : ''), left.length ? 'Przenieś na jutro' : null, () => moveOn(s, left)); }, d.closed ? 'b' : 'b glowny'))))
+          s <= today && btn(d.closed ? 'Otwórz dzień ponownie' : 'Zamknij dzień', () => { put(key, ['closed'], d.closed ? undefined : 1); render(); if (d.closed) toast('Dzień zamknięty' + (left.length ? '. Niedokończone: ' + left.length : ''), left.length ? 'Przenieś na jutro' : null, () => moveOn(s, left)); }, d.closed ? 'b' : 'b glowny')))),
+    pyt.length > 0 && zwijane('postawa-' + s, 'postawa', 'Przywracanie postawy', Object.values(d.postawa || {}).some(Boolean),
+      h('div', { class: 'pytania' }, pyt.map(x => h('label', { class: 'pyt' }, h('span', {}, x.name), area(key, ['postawa', x.id], { ph: 'Odpowiedz szczerze, jednym lub dwoma zdaniami', label: x.name, rows: 2, class: 'pole' })))), h('p', { class: 'uwaga' }, 'Odpowiedzi znajdziesz później we ', h('a', { href: '#wnioski' }, 'Wnioskach'), ', w kartach dni.'))
   ];
 }
 async function moveOn(s, left) {
@@ -403,9 +424,8 @@ function quarterView() {
 }
 
 /* ---------- Rok ---------- */
-/* Rok trzyma kierunek, nie wyniki: misja obszaru i jej intencje opisane słowami. Intencje zostają w polu
-   „goals”, bo wskazują na nie priorytety kwartałów; dawne mierniki i wskaźniki są w karcie, tylko ich nie pokazujemy. */
-const MISJA = { sprzedaz: 'Jaką sprzedaż chcę zbudować i dla kogo?', zespol: 'Jakim liderem chcę być dla zespołu?', doradztwo: 'Komu i w czym chcę realnie pomagać?', rozwoj: 'Kim chcę być na koniec roku?', zycie: 'O co i o kogo dbam bez względu na tempo pracy?' };
+/* Rok trzyma kierunek, nie wyniki: jedna misja, deklaracja i intencje w obszarach życia. Osobiste treści są wyłącznie
+   w bazie. Intencje zostają w polu „goals”, bo wskazują na nie priorytety kwartałów; dawne mierniki są w karcie, tylko ich nie pokazujemy. */
 const KURS = { ok: 'na kursie', kor: 'do korekty' };
 /* Linia prosta z czterema punktami: kolejne kliknięcia to „na kursie”, „do korekty” i brak oceny. */
 function kurs(key, a, nazwa, y) {
@@ -415,27 +435,30 @@ function kurs(key, a, nazwa, y) {
     return h('button', { type: 'button', id: fid(key, ['kurs', a, q]), class: s || null, title: opis, 'aria-label': opis, disabled: P.quarterDays(y + '-Q' + q)[0] > t, onclick: () => { put(key, ['kurs', a, q], s === 'ok' ? 'kor' : s ? undefined : 'ok'); render(); } }, h('i'), h('small', {}, 'Kw. ' + q));
   }));
 }
-let bilans = false; /* rozwinięcie bilansu przetrwa odświeżenie widoku */
 function yearView() {
   const y = P.year(V.d), key = 'year-' + y, d = doc(key), qs = [1,2,3,4].map(n => doc('quarter-' + y + '-Q' + n)), prev = peek('year-' + (y - 1)), today = P.today();
   const months = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0')), sat = Object.entries(P.holidays(y)).filter(([s]) => P.dow(s) === 6), prof = doc('profile');
   const hb = prof.habits.filter(x => x.name).map(x => P.habitRate(x, P.yearDays(y), getDay, today)), due = hb.reduce((n, x) => n + x.due, 0);
   const wi = Object.keys(S.docs).filter(k => k.startsWith('week-' + y)).flatMap(k => S.docs[k].data.items).filter(i => i.name);
-  const pr = qs.flatMap(q => q.items).map(P.itemProgress).filter(x => x !== null), misje = d.misje || {};
-  const puste = !d.goals.length && !Object.values(misje).some(Boolean), bylo = prev && (prev.goals.some(g => g.name) || Object.values(prev.misje || {}).some(Boolean));
+  const pr = qs.flatMap(q => q.items).map(P.itemProgress).filter(x => x !== null), misje = d.misje, rut = prof.habits.filter(x => x.name && !x.until);
+  const POLA = ['focus', 'mozliwosci', 'deklaracja', 'misje', 'goals', 'podroze', 'postawa'], ma = x => POLA.some(f => typeof x[f] === 'string' ? x[f] : Object.keys(x[f] || {}).length);
+  const przenies = () => { const n = doc(key); POLA.forEach(f => { if (prev[f] !== undefined) n[f] = P.clone(prev[f]); }); n.goals.forEach(g => ['measure', 'unit', 'base', 'now', 'target'].forEach(f => delete g[f])); touch(key); render(); };
   return [
     head('Rok ' + y, pl(P.yearDays(y).filter(P.isWork).length - sat.length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'rok'),
-    zdanie(key, ['focus'], 'Motyw roku', 'Jedno zdanie, które rozstrzyga, czemu mówię „tak”, a czemu „nie”'),
-    sec('Misje i intencje', h('small', {}, 'Punkt na linii: na kursie. Punkt pod linią: do korekty.'),
-      puste && bylo && btn('Przenieś misje i intencje z ' + (y - 1), () => { const n = doc(key); n.misje = P.clone(prev.misje || {}); n.goals = prev.goals.filter(g => g.name).map(g => ({ id: P.id(), area: g.area, name: g.name, znak: g.znak || '' })); touch(key); render(); }, 'b glowny'),
+    !ma(d) && prev && ma(prev) && btn('Przenieś misję, deklarację i intencje z ' + (y - 1), przenies, 'b glowny'),
+    zdanie(key, ['focus'], 'Moja misja', 'Kim jestem i dokąd zmierzam?'),
+    h('label', { class: 'pyt mozl' }, h('span', {}, 'Jakie nowe, ekscytujące możliwości otworzą się przede mną, jeśli…'), area(key, ['mozliwosci'], { ph: 'Dokończ zdanie', label: 'Nowe możliwości', rows: 2, class: 'pole' })),
+    h('section', { class: 'deklaracja' }, h('h2', {}, 'Moja deklaracja'), zdania(key, ['deklaracja'], 'Zdanie deklaracji', 'Jestem…', 'Dodaj zdanie')),
+    sec('Moje intencje', h('small', {}, 'Punkt na linii: na kursie. Punkt pod linią: do korekty.'),
       Object.entries(P.AREAS).map(([a, n]) => h('article', { class: 'misja' }, h('div', {}, h('h3', {}, n), kurs(key, a, n, y)), h('div', {},
-        area(key, ['misje', a], { ph: MISJA[a], label: 'Misja: ' + n, single: 1, class: 'tresc' }),
-        h('ul', {}, d.goals.filter(g => g.area === a).map(g => h('li', {}, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, area(key, ['goals', g.id, 'name'], { ph: 'Intencja: co świadomie zmieniam', label: 'Intencja: ' + n, single: 1, class: 'nazwa' }), prop(key, g)), del(key, ['goals'], g.id, g.name)),
-          h('label', { class: 'poznam' }, h('span', {}, 'Poznam to po tym, że'), area(key, ['goals', g.id, 'znak'], { ph: 'co będzie widać na co dzień', label: 'Po czym poznam: ' + (g.name || n), single: 1 }))))),
-        add(key, ['goals'], () => ({ area: a, name: '', znak: '' }), 'Dodaj intencję'))))),
+        [a, ...Object.keys(misje).filter(k => k !== a && !P.AREAS[k] && P.area(k) === a && misje[k])].map(k => area(key, ['misje', k], { ph: 'Jestem…', label: 'Kim jestem w obszarze: ' + n, single: 1, class: 'tresc' })),
+        zdania(key, ['goals'], 'Intencja: ' + n, 'Co tworzę, mam lub robię', 'Dodaj intencję', { tylko: g => P.area(g.area) === a, item: () => ({ area: a, name: '' }), po: g => g.znak && h('small', {}, 'Poznam to po tym, że ' + g.znak) }))))),
+    sec('Podróże', h('small', {}, 'Zaznacz odwiedzone'), zdania(key, ['podroze'], 'Miejsce', 'Miejsce', 'Dodaj miejsce', { class: 'miejsca', przed: x => check(key, ['podroze', x.id, 'done'], 'Odwiedzone: ' + x.name) })),
+    sec('Rutyny', h('a', { href: hashOf('nawyki', V.d) }, 'Zmień w Nawykach'), rut.length ? h('ul', { class: 'rutyny' }, rut.map(x => h('li', {}, x.name))) : h('p', { class: 'pusto' }, 'Rutyny dodasz w Nawykach. Pojawią się tu i na stronie każdego dnia.')),
+    sec('Przywracanie postawy', h('a', { href: hashOf('dzien', today) }, 'Odpowiedz na stronie dnia'), zdania(key, ['postawa'], 'Pytanie', 'Pytanie, które stawia mnie z powrotem na linii', 'Dodaj pytanie')),
     sec('Czego w tym roku nie robię', h('small', {}, 'Świadome rezygnacje chronią kierunek'), h('ul', { class: 'lista' }, d.stop.map((_, i) => h('li', {}, inp(key, ['stop', i], { ph: ['Projekt, do którego nie wracam', 'Spotkanie lub raport, z którego rezygnuję', 'Decyzja, której nie podejmuję już osobiście'][i], label: 'Rezygnacja ' + (i + 1) }))))),
     sec('Kalendarz roku', h('small', {}, 'Szare pola to weekendy i święta.' + (sat.length ? ' Dzień wolny do odebrania: ' + sat.map(([s, n]) => n + ' (' + dateShort(s) + ')').join(', ') + '.' : '')), h('div', { class: 'rokkal' }, months.map(m => h('div', {}, h('a', { href: '#miesiac-' + m }, h('b', {}, cap(P.MIES[+m.slice(5) - 1])), h('small', {}, P.monthDays(m).filter(P.isWork).length + ' rob.')), h('div', { class: 'mini' }, Array.from({ length: P.dow(m + '-01') - 1 }, () => h('i')), P.monthDays(m).map(s => h('a', { href: hashOf('dzien', s), tabindex: -1, title: dateLong(s) + (P.holiday(s) ? ', ' + P.holiday(s) : ''), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : P.holiday(s) ? 'swieto ' : 'wolny ') + ((getDay(s) || {}).closed ? 'zam' : '') }, P.date(s).getDate()))))))),
-    h('details', { class: 'bilans', open: bilans, ontoggle: e => { bilans = e.target.open; fits.forEach(f => f()); } }, h('summary', {}, 'Bilans ' + (y - 1) + ' i ocena obszarów'),
+    zwijane('bilans', 'bilans', 'Bilans ' + (y - 1) + ' i ocena obszarów', false,
       h('div', { class: 'pytania' }, P.REVIEWS.before.map(([g, f, q]) => h('label', { class: 'pyt' }, h('span', {}, q), area(key, [g, f], { ph: 'Zapisz wniosek…', label: q, rows: 3, class: 'pole' })))),
       h('div', { class: 'dwa rowne' }, [['0', 'Początek roku', 'początek'], ['1', 'Koniec roku', 'koniec']].map(([x, t, l]) => sec(t, h('small', {}, '1 słabo, 5 bardzo dobrze'), Object.entries(P.AREAS).map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['ratings', k + x], 5, n + ', ' + l))))))),
     review('year', 'Podsumowanie roku ' + y, h('small', {}, 'Grudzień'), h('div', { class: 'liczby male' }, fig(pr.length ? pct(pr.reduce((a, b) => a + b, 0) / pr.length) : '–', 'realizacji priorytetów'), fig(wi.length ? wi.filter(x => x.done).length + ' z ' + wi.length : '–', 'rezultatów tygodniowych'), fig(due ? pct(hb.reduce((n, x) => n + x.done, 0) / due) : '–', 'realizacji nawyków'))),
@@ -462,7 +485,7 @@ function insightList() {
   if (!list.length) return [h('p', { class: 'pusto' }, q ? 'Brak wyników dla „' + F.q.trim() + '”. Spróbuj krótszego słowa.' : F.typ === 'day' ? 'Tu pojawią się notatki, check-iny i zamknięcia dni.' : 'Tu pojawią się odpowiedzi i notatki z podsumowań. Zacznij od jednego z okresów powyżej.'), more];
   list.slice(0, F.n).forEach(e => {
     if (e.to.slice(0, 4) !== year) out.push(h('h2', {}, year = e.to.slice(0, 4)));
-    out.push(h('article', { class: 'wniosek' }, h('div', { class: 'wgl' }, h('h3', {}, marked(wTytul(e), q)), e.type === 'week' && h('small', {}, dateShort(e.from) + ' – ' + dateShort(e.to) + (e.score ? ', ocena ' + e.score + '/5' : '')), h('a', { href: wAdres(e), onclick: () => { jump = e.type === 'before' ? '.bilans' : e.type !== 'day' && '#przeglad'; if (e.type === 'before') bilans = true; }, 'aria-label': 'Otwórz: ' + wTytul(e) }, 'Otwórz i edytuj')),
+    out.push(h('article', { class: 'wniosek' }, h('div', { class: 'wgl' }, h('h3', {}, marked(wTytul(e), q)), e.type === 'week' && h('small', {}, dateShort(e.from) + ' – ' + dateShort(e.to) + (e.score ? ', ocena ' + e.score + '/5' : '')), h('a', { href: wAdres(e), onclick: () => { jump = e.type === 'before' ? '.bilans' : e.type !== 'day' && '#przeglad'; if (e.type === 'before') OTW.bilans = true; }, 'aria-label': 'Otwórz: ' + wTytul(e) }, 'Otwórz i edytuj')),
       h('dl', {}, e.qa.map(([a, b]) => h('div', { class: a === 'Notatka' ? 'notka' : null }, h('dt', {}, marked(a, q)), h('dd', {}, marked(b, q)))))));
   });
   return [q && h('p', { class: 'pusto' }, 'Znaleziono: ' + list.length), out, list.length > F.n && btn('Pokaż starsze (' + (list.length - F.n) + ')', () => { F.n += 40; render(); }, 'b'), more];
@@ -506,8 +529,8 @@ function habitEditor() {
 function analysis() {
   const p = doc('profile'), b = P.balance(p), y = P.year(V.d), yd = doc('year-' + y), goals = yd.goals.filter(g => g.name), r = [];
   const all = Object.values(b.cats).reduce((a, c) => a + c, 0), qs = [1,2,3,4].map(n => doc('quarter-' + y + '-Q' + n));
-  const misje = Object.keys(P.AREAS).filter(a => (yd.misje || {})[a]).length, wszystkie = Object.keys(P.AREAS).length, /* intencje prywatne realizują się nawykami, nie priorytetami kwartału */
-    noQ = goals.filter(g => g.area !== 'zycie' && !qs.some(q => q.items.some(i => i.goal === g.id)));
+  const misje = Object.keys(P.AREAS).filter(a => yd.misje[a]).length, wszystkie = Object.keys(P.AREAS).length, /* tylko intencje zawodowe realizują się priorytetami kwartału */
+    noQ = goals.filter(g => P.area(g.area) === 'praca' && !qs.some(q => q.items.some(i => i.goal === g.id)));
   const from = P.today() > y + '-01-01' ? P.today() : y + '-01-01', cl = {};
   P.between(from, y + '-12-31').forEach(s => P.clashes(P.agenda(p, s)).forEach(([a, c]) => { const k = '„' + a.name + '” i „' + c.name + '”'; (cl[k] = cl[k] || []).push(s); }));
   const busy = b.work ? b.inside / b.work : 0, noDeep = [1,2,3,4,5].filter(d => b.free[d] < 90), act = p.habits.filter(x => !x.until && x.name).length;
@@ -516,7 +539,8 @@ function analysis() {
   r.push([!noDeep.length, noDeep.length ? 'Brak 90 minut bez przerwy: ' + noDeep.map(d => P.DNI[d - 1]).join(', ') : 'Każdy dzień roboczy ma co najmniej 90 minut bez przerw', 'Najdłuższe wolne bloki: ' + [1,2,3,4,5].map(d => P.DNI_S[d - 1] + ' ' + hrs(b.free[d])).join(', ') + '.']);
   r.push([b.outside / 60 <= 8, hrs(b.outside) + ' tygodniowo poza godzinami pracy', b.outside / 60 <= 8 ? 'Poniżej przyjętego progu 8 h. Pilnuj, aby w tygodniu pozostał jeden dzień całkowicie wolny.' : 'Przyjęty próg to 8 h. Ogranicz liczbę zobowiązań wieczornych i weekendowych.']);
   Object.entries(cl).forEach(([k, d]) => r.push([false, pl(d.length, 'zbieg terminów', 'zbiegi terminów', 'zbiegów terminów') + ' do końca ' + y, k + ': ' + d.map(dateShort).join(', ') + '. W te dni połącz spotkania lub przesuń jedno.']));
-  r.push([misje === wszystkie, misje ? misje + ' z ' + wszystkie + ' obszarów ma zapisaną misję' : 'Brak misji na ' + y, misje === wszystkie ? 'Wracaj do nich raz na kwartał i zaznaczaj, czy trzymasz kurs.' : 'Misja w jednym zdaniu ułatwia decyzję, czemu powiedzieć „nie”.', hashOf('rok', V.d)]);
+  r.push([!!yd.focus, yd.focus ? 'Misja jest zapisana' : 'Brak misji', yd.focus ? 'Widzisz ją na stronie każdego dnia, tygodnia, miesiąca i kwartału.' : 'Jedno zdanie o tym, kim jesteś i dokąd zmierzasz, ułatwia decyzję, czemu powiedzieć „nie”.', hashOf('rok', V.d)]);
+  r.push([misje === wszystkie, misje + ' z ' + wszystkie + ' obszarów życia ma zapisaną intencję', misje === wszystkie ? 'Raz na kwartał zaznacz na linii, czy trzymasz kurs.' : 'Zacznij zdanie od „Jestem…”.', hashOf('rok', V.d)]);
   if (noQ.length) r.push([false, pl(noQ.length, 'intencja', 'intencje', 'intencji') + ' bez priorytetu w żadnym kwartale', noQ.map(g => g.name).join('; ') + '.', hashOf('kwartal', V.d)]);
   r.push([act <= 5, pl(act, 'aktywny nawyk', 'aktywne nawyki', 'aktywnych nawyków'), act <= 5 ? 'Liczba możliwa do utrzymania.' : 'Przy większej liczbie spada regularność. Zostaw pięć najważniejszych.']);
   return { r, b, all };
@@ -545,13 +569,16 @@ function emptyBox() {
 async function restore(input) {
   const f = input.files[0]; input.value = ''; if (!f) return;
   let j; try { j = JSON.parse(await f.text()); } catch (e) {}
-  const ks = j && j.planer === 1 && j.docs && typeof j.docs === 'object' ? Object.keys(j.docs).filter(k => /^(profile|(year-\d{4})|(quarter-\d{4}-Q[1-4])|(month-\d{4}-\d\d)|(week-\d{4}-W\d\d)|(day-\d{4}-\d\d-\d\d))$/.test(k) && j.docs[k] && typeof j.docs[k] === 'object') : [];
+  const karty = x => j && j.planer === 1 && x && typeof x === 'object' ? Object.keys(x).filter(k => /^(profile|(year-\d{4})|(quarter-\d{4}-Q[1-4])|(month-\d{4}-\d\d)|(week-\d{4}-W\d\d)|(day-\d{4}-\d\d-\d\d))$/.test(k) && x[k] && typeof x[k] === 'object') : [];
+  const ks = karty(j && j.docs), up = karty(j && j.dopisz);
+  const wczytaj = async (keys, nowa, co) => {
+    try { await Promise.all([...new Set(keys.map(P.keyYear))].map(y => loadYear(y))); } catch (e) { return toast('Brak połączenia. Niczego nie zmieniono, spróbuj ponownie.'); }
+    keys.forEach(k => { const d = S.docs[k] || (doc(k), S.docs[k]); d.data = nowa(k, d.data); d.dirty = true; d.seq = (d.seq || 0) + 1; });
+    pendWrite(); status('zapis'); render(); await flush(); toast(S.status === 'ok' ? co + '.' : co + '. Zapis na serwerze zostanie ponowiony.');
+  };
+  if (up.length && !ks.length) return confirmBox('Dopisać treści z pliku?', 'Plik uzupełni puste pola i dopisze brakujące pozycje. Tego, co już wpisałeś lub zatwierdziłeś, nie zmieni. Niezatwierdzone propozycje znikną z list, które plik uzupełnia, a proponowane nawyki przejdą do zakończonych.', 'Dopisz treści', () => wczytaj(up, (k, d) => P.dopisz(k, d, j.dopisz[k], P.today()), 'Dopisano treści'));
   if (!ks.length) return toast('Ten plik nie jest kopią planera.');
-  confirmBox('Wczytać kopię z ' + (j.data || 'pliku') + '?', 'Kopia zastąpi ' + pl(ks.length, 'kartę', 'karty', 'kart') + ' planera (dni, tygodnie, misje). Karty, których nie ma w kopii, pozostaną bez zmian.', 'Wczytaj kopię', async () => {
-    await Promise.all([...new Set(ks.map(P.keyYear))].map(y => loadYear(y))).catch(() => {});
-    ks.forEach(k => { const d = S.docs[k] || (doc(k), S.docs[k]); d.data = { ...P.make(k), ...j.docs[k] }; d.dirty = true; d.seq = (d.seq || 0) + 1; });
-    pendWrite(); status('zapis'); render(); await flush(); toast(S.status === 'ok' ? 'Wczytano kopię.' : 'Wczytano kopię. Zapis na serwerze zostanie ponowiony.');
-  });
+  confirmBox('Wczytać kopię z ' + (j.data || 'pliku') + '?', 'Kopia zastąpi ' + pl(ks.length, 'kartę', 'karty', 'kart') + ' planera (dni, tygodnie, misje). Karty, których nie ma w kopii, pozostaną bez zmian.', 'Wczytaj kopię', () => wczytaj(ks, k => ({ ...P.make(k), ...j.docs[k] }), 'Wczytano kopię'));
 }
 
 /* ---------- Render ---------- */
