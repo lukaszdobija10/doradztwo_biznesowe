@@ -239,7 +239,7 @@ const IKONY = {
   tydzien: 'M4 5h16v14H4zM9.3 5v14M14.7 5v14', miesiac: 'M4 6h16v14H4zM4 10.5h16M8 3.5V6M16 3.5V6',
   kwartal: 'M11 4.5a8 8 0 1 0 8.5 8.5H11zM15 3.5a7 7 0 0 1 5.5 5.5H15z', rok: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
   wnioski: 'M6 3.5h13v17H6zM10 8.5h5M10 12.5h5M3.5 8h4M3.5 12h4M3.5 16h4', nawyki: 'M4 7l1.6 1.6L8.8 5.4M4 16.5l1.6 1.6 3.2-3.2M12.5 7.5H20M12.5 17H20',
-  fundament: 'M12 3.5 3.5 8l8.5 4.5L20.5 8zM3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.5 8.5-4.5', menu: 'M4 7h16M4 12h16M4 17h16', pasek: 'M4 5h16v14H4zM9.5 5v14', wyjdz: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'
+  dom: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-6h4v6', fundament: 'M12 3.5 3.5 8l8.5 4.5L20.5 8zM3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.5 8.5-4.5', menu: 'M4 7h16M4 12h16M4 17h16', pasek: 'M4 5h16v14H4zM9.5 5v14', wyjdz: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'
 };
 function ikona(n) {
   const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
@@ -282,7 +282,7 @@ function fold(on) {
 function buildBar(links) {
   const item = ([v, t]) => h('a', { 'data-v': v, href: '#' + v, title: t }, ikona(v), h('span', {}, t));
   $('#menu').append(h('div', {}, TABS.slice(0, 5).map(item)), h('div', {}, TABS.slice(5).map(item)));
-  $('#konto').append(...(links || []).map(([t, u]) => h('a', { href: u, title: t }, ikona('wyjdz'), h('span', {}, t))), h('button', { type: 'button', id: 'zwin', onclick: () => fold(!document.body.classList.contains('waski')) }, ikona('pasek')));
+  $('#konto').append(...(links || []).map(([t, u]) => h('a', { href: u, title: t }, ikona(u === '/' ? 'dom' : 'wyjdz'), h('span', {}, t))), h('button', { type: 'button', id: 'zwin', onclick: () => fold(!document.body.classList.contains('waski')) }, ikona('pasek')));
   $('#dol').append(...TABS.filter(([v]) => ['dzien', 'tydzien', 'miesiac', 'wnioski'].includes(v)).map(item), h('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pasek', onclick: () => drawer(!document.body.classList.contains('menu-otwarte')) }, ikona('menu'), h('span', {}, 'Menu')));
   $('#pasek').addEventListener('click', e => { if (e.target.closest('a')) drawer(false); });
   $('#zaslona').addEventListener('click', () => drawer(false));

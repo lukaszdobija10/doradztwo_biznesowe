@@ -23,7 +23,7 @@ main{max-width:1280px;margin-inline:auto;padding-inline:clamp(16px,3vw,40px)}
 .marka{display:flex;align-items:center;gap:12px;padding:18px 16px 14px}
 #pasek :focus-visible,#dol :focus-visible{outline-color:var(--limonka2)}
 .marka>b:not(.sygnet){font-size:20px;line-height:1.2;letter-spacing:-.01em;flex:1}.marka small{display:block;color:var(--szalwia);font-size:13px;letter-spacing:0}
-.sygnet{flex:none;width:40px;height:40px;border-radius:8px;background:#fff;color:var(--grafit);display:grid;place-items:center;font-size:17px;letter-spacing:.01em}
+.sygnet{flex:none;width:40px;height:40px;border-radius:8px;background:#fff;color:var(--grafit);display:grid;place-items:center;font-size:17px;font-weight:700;letter-spacing:.01em;text-decoration:none}.sygnet:hover{background:var(--limonka)}
 #rokwyb select{width:84px;min-height:40px;padding:6px 26px 6px 12px;border:1px solid var(--szary);border-radius:8px;font-weight:700;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center}#rokwyb select:hover,#rokwyb select:focus{border-color:#fff;box-shadow:none}#rokwyb option{color:var(--grafit)}
 .ik{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #menu{padding:0 12px}#menu>div+div{margin-top:10px;padding-top:10px;border-top:1px solid #33363a}
@@ -39,7 +39,7 @@ main{max-width:1280px;margin-inline:auto;padding-inline:clamp(16px,3vw,40px)}
 .mks>a:hover b{background:#3a3d41}.mks .wol{color:var(--szalwia)}.mks .nr{font-size:12px;line-height:30px;color:var(--szalwia)}.mks .nr:hover{text-decoration:underline}
 .mks .zak{background:#26282b}.mks .wyb b{box-shadow:inset 0 0 0 2px #fff;font-weight:700}.mks .dzis b,.mks .dzis:hover b{background:var(--limonka);color:var(--ciemny);font-weight:700}
 .mks .zam::after{content:"";position:absolute;left:50%;bottom:1px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--limonka)}
-#konto{position:sticky;bottom:0;margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 12px;background:#000;border-top:1px solid #33363a;font-size:15px}
+#konto{position:sticky;flex-wrap:wrap;bottom:0;margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:10px 12px;background:#000;border-top:1px solid #33363a;font-size:15px}#konto a:has(+a){width:100%}
 #minikal+#konto{margin-top:auto}#minikal{margin-bottom:14px}
 #zwin{width:44px;height:42px;border:0;background:none;border-radius:8px;cursor:pointer;display:grid;place-items:center;flex:none}
 .waski #rokwyb,.waski .marka>b:not(.sygnet),.waski #minikal,.waski #menu span,.waski #konto span{display:none}.waski .marka{justify-content:center;padding-inline:0}.waski #menu a,.waski #konto a{justify-content:center;padding-inline:0}.waski #konto{flex-direction:column;align-items:stretch}.waski #zwin{width:100%}

@@ -15,7 +15,7 @@ window.PlanerApp.start({
   user: document.body.dataset.uzytkownik,
   loginUrl: KLIENT ? '/planer/logowanie' : '/logowanie?powrot=' + encodeURIComponent('/planer'),
   klient: KLIENT,
-  links: KLIENT ? [['Konto', '/planer/konto']] : [['Panel strony', '/panel/zamowienia']],
+  links: [['Strona główna', '/'], KLIENT ? ['Konto', '/planer/konto'] : ['Panel strony', '/panel/zamowienia']],
   load: rok => pytaj(API + '?rok=' + rok),
   save: (klucz, rev, dane) => pytaj(API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ klucz, rev, dane }) }),
   exportAll: async () => Object.fromEntries(Object.entries(await pytaj(API + '?rok=wszystkie')).map(([k, v]) => [k, v.data])),

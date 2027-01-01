@@ -56,7 +56,7 @@ export async function GET() {
 <link rel="stylesheet" href="/planer/app.css?v=${v}">
 ${uzytkownik ? "" : STYL_DEMO}</head>
 <body data-uzytkownik="${uzytkownik ? uzytkownik.id.replace(/[^\w-]/g, "") : "demo"}"${uzytkownik?.klient ? " data-klient" : ""}>
-<div id="pasek"><div class="marka"><b class="sygnet" aria-hidden="true">ŁD</b><b>Planer<small>Łukasz Dobija</small></b><div id="rokwyb"></div></div><nav id="menu" aria-label="Widoki planera"></nav><div id="minikal" role="group" aria-label="Kalendarz"></div><div id="konto"></div></div>
+<div id="pasek"><div class="marka"><a class="sygnet" href="/" title="Strona główna" aria-label="Strona główna lukaszdobija.pl">ŁD</a><b>Planer<small>Łukasz Dobija</small></b><div id="rokwyb"></div></div><nav id="menu" aria-label="Widoki planera"></nav><div id="minikal" role="group" aria-label="Kalendarz"></div><div id="konto"></div></div>
 <div id="zaslona"></div>
 ${pasek}<main id="widok"><p class="czekaj">Otwieram planer…</p></main>
 <nav id="dol" aria-label="Najczęstsze widoki"></nav>

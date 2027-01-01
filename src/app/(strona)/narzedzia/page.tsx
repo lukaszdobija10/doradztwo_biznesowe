@@ -49,8 +49,8 @@ const trybyKart = [
 ];
 
 const czesciPlanera = [
-  { tytul: "Kierunek", opis: "Misja roku i priorytety kwartału są widoczne przy każdym dniu i tygodniu." },
-  { tytul: "Codzienność", opis: "Najważniejszy rezultat dnia, zadania, plan godzinowy i nawyki." },
+  { tytul: "Kierunek", opis: "Misja i intencje roku, priorytety kwartału i fokus każdego dnia w jednym miejscu." },
+  { tytul: "Codzienność", opis: "Fokus dnia, zadania, plan godzinowy i nawyki." },
   { tytul: "Wnioski", opis: "Podsumowania tygodnia, miesiąca, kwartału i roku zbierają się w jednym miejscu." },
 ];
 
