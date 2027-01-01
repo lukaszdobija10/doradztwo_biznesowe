@@ -108,8 +108,9 @@ export default function Narzedzia() {
           </a>
         </div>
         <p className="max-w-[720px] text-lg">
-          „Za nami, przed nami” to 60 pytań w 6 kategoriach. Na końcu zapisujesz plan z pierwszym
-          krokiem. Bezpłatnie i bez logowania, a odpowiedzi zostają w Twojej przeglądarce.
+          „Za nami, przed nami” to 60 pytań w 6 kategoriach. Na końcu zapisujesz plan z następnym
+          krokiem. Bezpłatnie i bez logowania, a odpowiedzi zostają w Twojej
+          przeglądarce. Podsumowanie pobierzesz w PDF albo wyślesz sobie e-mailem.
         </p>
         <ul className="grid gap-6 md:grid-cols-3">
           {trybyKart.map((t) => (

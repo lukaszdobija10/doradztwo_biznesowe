@@ -7,7 +7,8 @@ import { ADRES } from "@/lib/site";
 /**
  * Karty do coachingu i autocoachingu „Za nami, przed nami”. Osobny dokument, jak
  * planer: własny arkusz stylów, bez nagłówka strony. Publiczne, bez logowania
- * i bez zapisu na serwerze: odpowiedzi zostają w przeglądarce (klucz ld-gra2027).
+ * i bez zapisu na serwerze: odpowiedzi zostają w przeglądarce (klucz ld-gra2027),
+ * chyba że ktoś wyśle sobie podsumowanie e-mailem (`/api/karty`, też bez zapisu).
  */
 export const dynamic = "force-static";
 
@@ -26,14 +27,9 @@ const OPIS = "Karty do coachingu i autocoachingu: 60 pytań, praca własna, sesj
 const TRESC = `<header id="top"><img src="/gra2027/logo.png" alt="Łukasz Dobija, doradztwo biznesowe"></header>
 <main id="m">
 <div id="v-start">
-<svg id="hero" viewBox="0 0 400 230" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Trzy karty: Bilans, Dziś i Plan, połączone linią prowadzącą w górę">
-<path d="M-10 214H70L150 150H262L338 62H420" fill="none" stroke="#303236" stroke-width="26" stroke-linejoin="round"/><path d="M-10 214H70L150 150H262L338 62H420" fill="none" stroke="#aadb17" stroke-width="5" stroke-linejoin="round"/>
-<g fill="#1d1e20" stroke="#aadb17" stroke-width="5"><circle cx="36" cy="214" r="9"/><circle cx="366" cy="62" r="9"/></g>
-<g font-family="Roboto,Arial,sans-serif" font-weight="700" fill="#0a1310">
-<g transform="translate(118 128) rotate(-12)"><rect x="-49" y="-62" width="102" height="140" rx="6" fill="#000"/><rect x="-52" y="-66" width="102" height="140" rx="6" fill="#8fa39b"/><text x="-42" y="-41" font-size="19">Bilans</text></g>
-<g transform="translate(284 128) rotate(12)"><rect x="-47" y="-62" width="102" height="140" rx="6" fill="#000"/><rect x="-50" y="-66" width="102" height="140" rx="6" fill="#fff"/><text x="42" y="-41" font-size="19" text-anchor="end">Plan</text></g>
-<g transform="translate(200 116)"><rect x="-55" y="-76" width="118" height="164" rx="6" fill="#000"/><rect x="-59" y="-81" width="118" height="164" rx="6" fill="#aadb17"/><text x="-46" y="-52" font-size="24">Dziś</text><text x="0" y="62" font-size="118" text-anchor="middle">?</text></g></g></svg>
-<section><h1>Za nami, przed nami</h1><p class="s" style="margin-top:6px">Karty do coachingu i autocoachingu. 60 pytań, 6 kategorii.</p>
+<section><div class="tyt"><div><h1>Za nami,<br>przed nami</h1></div>
+<svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#5e6266" stroke-width="2"><path d="M60 1v21M5 47h110"/></g><g fill="none" stroke="#8fa39b" stroke-width="2"><path d="M57 47 37 76M63 47l20 29"/><rect x="4" y="22" width="112" height="54" rx="16"/></g><path d="M60 53v5M60 64v8" stroke="#aadb17" stroke-width="2.5"/></svg></div>
+<p class="wst">60 pytań do coachingu i autocoachingu, w 6 kategoriach.</p>
 <h2>Jak pracujesz?</h2><div class="three" id="o-mode"></div><p class="s" id="mode-t" style="margin-top:8px"></p>
 <div id="people"></div>
 <h2>Jaki okres bierzesz pod uwagę?</h2><div class="three" id="o-per"></div>
@@ -41,9 +37,9 @@ const TRESC = `<header id="top"><img src="/gra2027/logo.png" alt="Łukasz Dobija
 <h2>Kategorie w talii</h2><div class="cat" id="cats"></div>
 <h2>Czas na odpowiedź</h2><div class="wrap" id="o-time"></div>
 <div id="grp"><h2>Pasy na osobę</h2><div class="wrap" id="o-passes"></div><h2>Kolejność osób</h2><div class="wrap" id="o-order"></div></div>
-<h2>Przebieg sesji</h2><p>Odkryj kartę i odpowiedz. Przycisk „Pogłęb” dodaje pytanie, które prowadzi dalej. Po kilku kartach przejdź do Lustra, a sesję zamknij w zakładce Plan jednym konkretnym krokiem.</p>
+<h2>Przebieg sesji</h2><p>Odkryj kartę i odpowiedz. Przycisk „Pogłęb” dodaje pytanie, które prowadzi dalej. Po kilku kartach przejdź do Lustra, a sesję zamknij w zakładce Plan: siedem krótkich pytań Motywacji błyskawicznej prowadzi do następnego kroku.</p>
 <button data-a="reset" class="rst" style="margin:24px 0 8px">Nowa sesja</button><p class="s">Usuwa z telefonu notatki i plan. Ustawienia zostają.</p>
-<p class="s stopka">Odpowiedzi zostają w tej przeglądarce i nie trafiają na serwer.<br><a href="/">lukaszdobija.pl</a></p>
+<p class="s stopka">Odpowiedzi zostają w tej przeglądarce. Przez serwer przechodzą tylko wtedy, gdy wysyłasz podsumowanie e-mailem, i nie są tam zapisywane.<br><a href="/">lukaszdobija.pl</a></p>
 </section></div>
 <div id="v-gra" hidden style="height:100%"></div><div id="v-lustro" hidden style="height:100%"></div><div id="v-plan" hidden></div>
 </main>

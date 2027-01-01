@@ -26,6 +26,12 @@ export const prywatnosc: Dokument = {
             "art. 6 ust. 1 lit. b i c",
           ],
           [
+            "Wysyłasz sobie podsumowanie z kart do coachingu",
+            "adres e-mail, plan działania i notatki z kart",
+            "jednorazowa wysyłka podsumowania na podany adres, bez zapisywania na stronie",
+            "art. 6 ust. 1 lit. f: realizacja Twojej prośby",
+          ],
+          [
             "Wystawiam fakturę",
             "imię i nazwisko lub nazwa firmy, NIP, adres",
             "obowiązki podatkowe i rachunkowe",

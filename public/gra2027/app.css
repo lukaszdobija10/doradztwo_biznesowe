@@ -12,21 +12,26 @@ button,input,textarea{font:inherit;color:inherit}
 button{min-height:46px;border:0;border-radius:8px;background:var(--lift);padding:9px 15px;font-weight:700;cursor:pointer}
 button:active{transform:scale(.98)}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-.go{background:var(--gold);color:var(--dark);min-height:56px;font-size:19px;width:100%}
+.go{background:var(--gold);color:var(--dark);min-height:54px;font-size:17px;width:100%;border-radius:999px}
 input,textarea{width:100%;background:var(--deep);border:1.5px solid var(--line);border-radius:8px;padding:11px 14px;font-size:17px}
 textarea{resize:none;display:block}
 ::placeholder{color:#8fa39b}
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.row>.x{flex:none}
 .wrap{display:flex;flex-wrap:wrap;gap:8px}
-[aria-pressed=true]{background:var(--gold);color:var(--dark)}
+/* Limonka tylko na głównym przycisku i pasku, wybór zaznacza ramka. */
+[aria-pressed]{background:none;color:var(--soft);font-weight:400;box-shadow:inset 0 0 0 1px #44474b}
+[aria-pressed=true]{background:var(--lift);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px #8fa39b}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* start */
-#hero{display:block;width:100%;height:auto;max-height:40vh;background:var(--deep)}
+.tyt{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-top:20px}
+.tyt h1::before{content:"";display:block;width:56px;height:4px;background:var(--gold);margin-bottom:20px}
+.tyt svg{flex:0 1 128px;height:auto}.tyt h1{white-space:nowrap}.tyt>div{flex:none}
+.wst{margin-top:14px}
+#v-start h2{font-size:18px}
 #pl .row{margin-bottom:8px}
 .cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cat button{text-align:left;line-height:1.15;min-height:56px}
-.cat button[aria-pressed=false]{background:none!important;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--line)}
 /* gra */
 .play{height:100%;min-height:500px;display:flex;flex-direction:column;gap:12px}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -39,7 +44,8 @@ textarea{resize:none;display:block}
 .f.q{transform:rotateY(180deg);padding:22px;text-align:left;justify-content:space-between;gap:12px}
 .f.q p{font-size:clamp(25px,7.2vw,36px);line-height:1.14;font-weight:700;margin:auto 0;text-wrap:balance}
 .f span{font-size:16px;font-weight:400}
-.b{padding:22px;justify-content:space-between;text-align:left}.b>*{position:relative}.b svg{position:absolute}
+.b{padding:22px;justify-content:space-between;text-align:left;background:var(--lift);color:var(--ink)}.b span{color:var(--soft)}
+.b strong::before{content:"";display:block;width:40px;height:4px;background:var(--gold);margin-bottom:16px}
 .b strong{font-size:30px;line-height:1.05;font-weight:700}
 @keyframes in{from{transform:translateY(26px) rotate(2deg);opacity:0}}
 .ctl{min-height:172px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
@@ -65,3 +71,4 @@ summary{min-height:46px;padding:10px 0;font-weight:700;cursor:pointer}dt{color:v
 @media(max-height:720px){.play{gap:8px;padding-block:10px}.who b{font-size:25px}.note{height:62px}.play .go{min-height:48px}.ctl{min-height:178px}}
 input[type=date]{min-height:48px;-webkit-appearance:none;appearance:none}
 .stopka{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--lift)}.stopka a{color:var(--hi)}
+@media(max-width:350px){.three button{font-size:13px;padding-inline:2px}}

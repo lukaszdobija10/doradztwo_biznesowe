@@ -10,6 +10,7 @@ const PLIKI = [
   "/gra2027/druk.json",
   "/gra2027/druk-400.ttf",
   "/gra2027/druk-700.ttf",
+  "/gra2027/druk-logo.jpg",
   "/gra2027/logo.png",
   "/gra2027/roboto-latin-wght-normal.woff2",
   "/gra2027/roboto-latin-ext-wght-normal.woff2",

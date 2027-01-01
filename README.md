@@ -22,7 +22,7 @@ Prisma 7 + MySQL/MariaDB · Auth.js v5 (logowanie Google)
 - `src/app/(strona)/` — część publiczna: `/`, `/o-mnie`, `/sklep`, `/sklep/[slug]`, `/narzedzia`, `/kontakt`, `/koszyk`
 - `src/app/panel/` — część prywatna: zamówienia
 - `src/app/planer`, `src/app/api/planer`, `public/planer/` — planer roczny: dokument za logowaniem, zapis i interfejs (bez Reacta). Kod w `public/` jest jawny, więc osobiste cele trzymaj w bazie, nie w plikach. Pytania do podsumowań: `P.REVIEWS` w `core.js`
-- `src/app/gra2027/` + `public/gra2027/` — karty do coachingu i autocoachingu, publiczne pod `/gra2027`, bez zapisu na serwerze
+- `src/app/gra2027/` + `public/gra2027/` — karty do coachingu i autocoachingu, publiczne pod `/gra2027`, bez zapisu na serwerze. Podsumowanie e-mailem wysyła `src/app/api/karty` (limity w pamięci procesu), treść maila zmienia się w panelu
 - `src/app/(strona)/zamowienie/[token]` — strona zamówienia dla klienta
 - `src/app/api/stripe/webhook` — powiadomienia o płatnościach
 - `src/app/logowanie/` — ekran logowania Google

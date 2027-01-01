@@ -17,7 +17,7 @@ export type WynikWiadomosci = { ok: boolean; komunikat: string; bledy?: Partial<
 const tekst = (maks: number) =>
   z.string().transform((t) => t.replace(/\r\n/g, "\n").trim()).pipe(z.string().max(maks, `Najwyżej ${maks} znaków.`));
 const schemat = z.object({ temat: tekst(200), wstep: tekst(5000), zakonczenie: tekst(5000), podpis: tekst(500) });
-const kluczSchemat = z.enum(["zamowienie", "ebook", "platnosc", "podpis"]);
+const kluczSchemat = z.enum(["zamowienie", "ebook", "platnosc", "karty", "podpis"]);
 
 function sprawdz(klucz: Edytowana, dane: DaneWiadomosci) {
   const wynik = schemat.safeParse(dane);

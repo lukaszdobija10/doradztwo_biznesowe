@@ -1,26 +1,13 @@
-// PDF z podsumowaniem sesji. Powstaje w przeglądarce, więc notatki nie trafiają
-// na serwer. Litery to Roboto (druk-400.ttf, druk-700.ttf), a druk.json mówi,
+// PDF z podsumowaniem sesji. „Pobierz PDF” składa go w przeglądarce, a wysyłka
+// e-mailem tym samym kodem na serwerze (src/app/api/karty). Litery to Roboto (druk-400.ttf, druk-700.ttf), a druk.json mówi,
 // który znak ma jaki numer w foncie i jaką szerokość.
 // Z tego samego modułu korzysta planer (podsumowanie roku w public/planer/app.js).
 const B = "/gra2027/";
 const W = 595.28, H = 841.89, L = 57, DOL = 74, SZER = W - 2 * L;
 const GRAFIT = "0.114 0.118 0.125", SZARY = "0.369 0.384 0.4", LIMONKA = "0.667 0.859 0.09", LINIA = "0.851 0.851 0.839";
+export const LOGO = { w: 480, h: 130 };
 const n = (x) => (Math.round(x * 100) / 100).toString();
 const bajty = (t) => Uint8Array.from(t, (c) => c.charCodeAt(0) & 255);
-
-async function logo() {
-  const o = new Image();
-  o.src = B + "logo.png";
-  await o.decode();
-  const p = document.createElement("canvas");
-  p.width = o.naturalWidth;
-  p.height = o.naturalHeight;
-  const k = p.getContext("2d");
-  k.fillStyle = "#1d1e20";
-  k.fillRect(0, 0, p.width, p.height);
-  k.drawImage(o, 0, 0);
-  return { w: p.width, h: p.height, dane: bajty(atob(p.toDataURL("image/jpeg", 0.92).split(",")[1])) };
-}
 
 /** Wczytuje font i logo. Zwraca funkcję, która od razu składa plik. */
 export async function przygotuj() {
@@ -33,14 +20,14 @@ export async function przygotuj() {
     plik("druk.json").then((r) => r.json()),
     plik("druk-400.ttf").then((r) => r.arrayBuffer()),
     plik("druk-700.ttf").then((r) => r.arrayBuffer()),
-    logo(),
+    plik("druk-logo.jpg").then((r) => r.arrayBuffer()),
   ]);
   const pliki = { 400: new Uint8Array(f4), 700: new Uint8Array(f7) };
-  return (dok) => zloz(dok, opis, pliki, znak);
+  return (dok) => zloz(dok, opis, pliki, { ...LOGO, dane: new Uint8Array(znak) });
 }
 
 /** dok: { tytul, meta, osoby: [{ nazwa, pola: [[etykieta, tekst]], notatki: [[pytanie, odpowiedz]] }] } */
-function zloz(dok, opis, pliki, znak) {
+export function zloz(dok, opis, pliki, znak) {
   const uzyte = { 400: new Map(), 700: new Map() };
   const strony = [];
   let s, y;

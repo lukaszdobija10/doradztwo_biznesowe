@@ -21,7 +21,7 @@ export default async function Wiadomosci() {
 
   return (
     <div className="space-y-8">
-      <Tytul opis="Maile, które sklep sam wysyła do klientów.">Wiadomości</Tytul>
+      <Tytul opis="Maile, które strona sama wysyła do klientów.">Wiadomości</Tytul>
       <Karta>
         <ul>
           {lista.map(([klucz, nazwa, opis]) => {

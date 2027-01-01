@@ -111,7 +111,7 @@ export default function EdytorWiadomosci({
             {pole("temat", "Temat")}
             {pole("wstep", "Wstęp", 6, "Pusty wiersz zaczyna nowy akapit.")}
             {pole("zakonczenie", "Zakończenie (opcjonalnie)", 5)}
-            <div className="space-y-2">
+            {opis.znaczniki.length > 0 && <div className="space-y-2">
               <p className="text-sm font-bold">Wstaw dane klienta</p>
               <div className="flex flex-wrap gap-2">
                 {opis.znaczniki.map((z) => (
@@ -125,9 +125,9 @@ export default function EdytorWiadomosci({
                   </button>
                 ))}
               </div>
-            </div>
+            </div>}
             <p className="rounded-xl border border-black/10 bg-white p-4 text-sm text-muted">
-              Sklep sam wstawia między wstępem a zakończeniem: {opis.stale}.
+              Strona sama wstawia między wstępem a zakończeniem: {opis.stale}.
             </p>
           </>
         ) : (

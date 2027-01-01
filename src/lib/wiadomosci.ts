@@ -8,7 +8,7 @@ import { kontakt } from "@/lib/site";
  * przelewu, odnośniki i potwierdzenie zgody wstawia sklep, więc nie da się ich
  * przypadkiem usunąć. Plik działa też w przeglądarce, na potrzeby podglądu.
  */
-export type Klucz = "zamowienie" | "ebook" | "platnosc";
+export type Klucz = "zamowienie" | "ebook" | "platnosc" | "karty";
 export type Tresc = { temat: string; wstep: string; zakonczenie: string };
 export type Znaczniki = { imie: string; numer: string; ebook?: string };
 
@@ -17,6 +17,8 @@ export type Blok =
   | { typ: "uwaga"; tresc: string }
   | { typ: "pozycje"; pozycje: [string, string][]; razem: string; netto: string }
   | { typ: "dane"; tytul: string; pary: [string, string][] }
+  /** Dłuższe wpisy klienta: pytanie i odpowiedź z zachowanymi wierszami. */
+  | { typ: "wpisy"; tytul: string; pary: [string, string][] }
   | { typ: "przycisk"; tekst: string; href: string };
 
 export const WIADOMOSCI: Record<
@@ -56,6 +58,17 @@ export const WIADOMOSCI: Record<
       zakonczenie: "E-book wyślę na ten adres e-mail.",
     },
   },
+  karty: {
+    nazwa: "Podsumowanie sesji z kart",
+    kiedy: "Wychodzi, gdy ktoś po sesji z kartami wyśle sobie podsumowanie.",
+    stale: "plan działania i notatki z kart oraz informacja, skąd jest ten mail. W załączniku jest PDF",
+    znaczniki: [],
+    domyslna: {
+      temat: "Plan działania po sesji",
+      wstep: "Oto podsumowanie Twojej sesji z kartami „Za nami, przed nami”. Ten sam plan jest w załączniku PDF.",
+      zakonczenie: "Masz pytania? Odpowiedz na tę wiadomość.",
+    },
+  },
 };
 
 export const PODPIS_DOMYSLNY = `Łukasz Dobija\ntel. ${kontakt.telefon}`;
@@ -69,6 +82,9 @@ export const OPIS_ZNACZNIKA: Record<keyof Znaczniki, string> = {
 /** Znaczniki w klamrach, których ta wiadomość nie zna, np. literówka `{numr}`. */
 export const nieznaneZnaczniki = (tekst: string, dozwolone: string[]) =>
   [...tekst.matchAll(/\{([^{}\s]+)\}/g)].map((m) => m[1]).filter((z) => !dozwolone.includes(z));
+
+/** Wpisy z kart: „www.cos.pl” przestaje być odnośnikiem, a tekst dalej się czyta. */
+export const bezOdnosnikow = (t: string) => t.replace(/:\/\//g, " ").replace(/\.(?=\p{L})/gu, ". ");
 
 /** Imię wpisuje klient, więc nie może przemycić do maila odnośnika. */
 const bezAdresow = (imie: string) => imie.replace(/[/:]+|\.(?=\S)/g, " ");
@@ -120,6 +136,15 @@ function blokHtml(b: Blok): string {
           `<tr><td style="${k}border-top:2px solid #1d1e20;">Razem z VAT</td><td align="right" style="${k}border-top:2px solid #1d1e20;white-space:nowrap;"><strong style="font-size:20px;">${html(b.razem)}</strong><br><span style="font-size:13px;color:#5e6266;">${html(b.netto)} netto</span></td></tr>`,
       );
     }
+    case "wpisy":
+      return `<h2 style="margin:24px 0 0;font-size:20px;line-height:1.3;color:#1d1e20;">${html(b.tytul)}</h2>${tabela(
+        b.pary
+          .map(
+            ([n, w]) =>
+              `<tr><td style="padding:14px 0;border-bottom:1px solid #d9d9d6;font-size:16px;line-height:1.5;color:#1d1e20;"><span style="font-size:13px;color:#5e6266;">${html(n)}</span><br>${html(w).replace(/\n/g, "<br>")}</td></tr>`,
+          )
+          .join(""),
+      )}`;
     case "dane":
       return tabela(
         `<tr><td style="background:#f1f1f1;border-radius:8px;padding:20px;"><strong style="font-size:16px;color:#1d1e20;">${html(b.tytul)}</strong>${b.pary
@@ -141,6 +166,8 @@ function blokTekst(b: Blok): string {
       return `${b.tekst}\n${b.href}`;
     case "pozycje":
       return [...b.pozycje.map(([n, c]) => `- ${n}, ${c} brutto`), `Razem: ${b.razem} brutto (${b.netto} netto)`].join("\n");
+    case "wpisy":
+      return [b.tytul, ...b.pary.map(([n, w]) => `${n}\n${w}`)].join("\n\n");
     case "dane":
       return [`${b.tytul}:`, ...b.pary.map(([n, w]) => `${n}: ${w}`)].join("\n");
   }
@@ -206,9 +233,34 @@ export function przyklad(klucz: Klucz, strona: string): { znaczniki: Znaczniki; 
         { typ: "uwaga", tresc: zgodaEbook("1 sty 2027, 12:00") },
       ] as Blok[],
       platnosc: [pozycje, status],
+      karty: blokiKart([
+        {
+          nazwa: "",
+          pola: [
+            ["Najważniejszy wniosek i cel", "Za dużo decyzji czeka na mnie."],
+            ["Na ile oceniasz swoją gotowość do zmiany, od 1 do 10?", "8 z 10"],
+            ["Jaki jest następny krok?", "We wtorek oddaję zespołowi wyceny."],
+          ],
+          notatki: [["Co w tym roku zadziałało?", "Stałe spotkania w poniedziałki."]],
+        },
+      ]),
     }[klucz],
   };
 }
+
+export type OsobaKart = { nazwa: string; pola: [string, string][]; notatki: [string, string][] };
+
+/** Plan i notatki z kart; przy grupie każda osoba ma własny nagłówek. */
+export const blokiKart = (osoby: OsobaKart[]): Blok[] => [
+  ...osoby.flatMap((o): Blok[] => [
+    ...(o.pola.length ? [{ typ: "wpisy" as const, tytul: o.nazwa ? `${o.nazwa}: plan działania` : "Plan działania", pary: o.pola }] : []),
+    ...(o.notatki.length ? [{ typ: "wpisy" as const, tytul: o.nazwa ? `${o.nazwa}: notatki z kart` : "Notatki z kart", pary: o.notatki }] : []),
+  ]),
+  {
+    typ: "uwaga",
+    tresc: "Dostajesz ten mail, bo ktoś podał Twój adres w kartach na lukaszdobija.pl. Adres i treść nie zostały zapisane na stronie.",
+  },
+];
 
 /** Potwierdzenie wymagane przy e-bookach; bez niego klient mógłby odstąpić od umowy. */
 export const zgodaEbook = (kiedy: string) =>
