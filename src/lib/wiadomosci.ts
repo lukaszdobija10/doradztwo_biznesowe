@@ -8,7 +8,7 @@ import { kontakt } from "@/lib/site";
  * przelewu, odnośniki i potwierdzenie zgody wstawia sklep, więc nie da się ich
  * przypadkiem usunąć. Plik działa też w przeglądarce, na potrzeby podglądu.
  */
-export type Klucz = "zamowienie" | "ebook" | "platnosc" | "karty-dostep" | "karty" | "planer-dostep" | "planer-logowanie";
+export type Klucz = "zamowienie" | "ebook" | "platnosc" | "karty-dostep" | "karty" | "planer-dostep" | "planer-logowanie" | "planer-wnioski";
 export type Tresc = { temat: string; wstep: string; zakonczenie: string };
 export type Znaczniki = { imie: string; numer: string; ebook?: string };
 
@@ -99,6 +99,17 @@ export const WIADOMOSCI: Record<
     domyslna: {
       temat: "Link do Twojego planera",
       wstep: "Oto link, który otworzy Twój planer.",
+      zakonczenie: "Masz pytania? Odpowiedz na tę wiadomość.",
+    },
+  },
+  "planer-wnioski": {
+    nazwa: "Wnioski z planera",
+    kiedy: "Wychodzi, gdy ktoś w planerze wyśle sobie dokumentację wniosków.",
+    stale: "zakres i spis części dokumentu. W załączniku jest PDF",
+    znaczniki: [],
+    domyslna: {
+      temat: "Wnioski i myśli z planera",
+      wstep: "W załączniku jest pełna dokumentacja wniosków i myśli z Twojego planera.",
       zakonczenie: "Masz pytania? Odpowiedz na tę wiadomość.",
     },
   },
@@ -277,6 +288,7 @@ export function przyklad(klucz: Klucz, strona: string): { znaczniki: Znaczniki; 
         { typ: "uwaga", tresc: zgodaPlaner("1 sty 2027, 12:00") },
       ] as Blok[],
       "planer-logowanie": blokiLogowania(strona),
+      "planer-wnioski": blokiWnioskow("rok 2027, 31 grudnia 2027", ["Rok 2027", "Kwartały 2027", "Miesiące 2027"]),
       karty: blokiKart([
         {
           nazwa: "",
@@ -304,6 +316,12 @@ export const blokiKart = (osoby: OsobaKart[]): Blok[] => [
     typ: "uwaga",
     tresc: "Dostajesz ten mail, bo ktoś podał Twój adres w kartach na lukaszdobija.pl. Adres i treść nie zostały zapisane na stronie.",
   },
+];
+
+/** Sam spis części: zapiski są prywatne, więc zostają w załączniku, a nie w treści maila. */
+export const blokiWnioskow = (zakres: string, czesci: string[]): Blok[] => [
+  { typ: "dane", tytul: "W załączniku", pary: [["Zakres", zakres], ["Części", czesci.join(", ")]] },
+  { typ: "uwaga", tresc: "Ten mail został wysłany z planera na lukaszdobija.pl, na adres konta. Kopia dokumentu nie została zapisana na stronie." },
 ];
 
 /** Osobisty link do pełnej wersji kart. */

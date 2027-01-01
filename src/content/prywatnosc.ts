@@ -34,7 +34,7 @@ export const prywatnosc: Dokument = {
           [
             "Korzystasz z kupionego planera",
             "adres e-mail, daty logowania i wszystko, co wpisujesz w planerze",
-            "logowanie, zapisywanie i pokazywanie Twoich wpisów na Twoich urządzeniach",
+            "logowanie, zapisywanie i pokazywanie Twoich wpisów na Twoich urządzeniach, a na Twoją prośbę wysyłka wniosków w PDF na adres Twojego konta",
             "art. 6 ust. 1 lit. b. Jeśli wpisujesz dane szczególne, np. o zdrowiu: [do ustalenia z prawnikiem: art. 9]",
           ],
           [

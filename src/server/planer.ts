@@ -15,6 +15,10 @@ export function rokKarty(klucz: string): number | null {
 
 type Karta = { rev: number; data: unknown };
 
+/** Adres konta, na który planer wysyła dokumenty. */
+export const adresWlasciciela = async (id: string) =>
+  (await prisma.uzytkownik.findUnique({ where: { id }, select: { email: true } }))?.email ?? null;
+
 /** Karty z jednego roku. Bez roku: wszystkie, do kopii zapasowej. */
 export async function kartyPlanera(wlascicielId: string, rok?: number) {
   const wiersze = await prisma.kartaPlanera.findMany({

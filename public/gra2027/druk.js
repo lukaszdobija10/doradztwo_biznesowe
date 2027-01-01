@@ -26,7 +26,7 @@ export async function przygotuj() {
   return (dok) => zloz(dok, opis, pliki, { ...LOGO, dane: new Uint8Array(znak) });
 }
 
-/** dok: { tytul, meta, osoby: [{ nazwa, pola: [[etykieta, tekst]], notatki: [[pytanie, odpowiedz]] }] } */
+/** dok: { tytul, meta, osoby: [{ nazwa, pola: [[etykieta, tekst]], notatki: [[pytanie, odpowiedz]], rozdzialy?: [{ tytul, pola }] }] } */
 export function zloz(dok, opis, pliki, znak) {
   const uzyte = { 400: new Map(), 700: new Map() };
   const strony = [];
@@ -107,6 +107,11 @@ export function zloz(dok, opis, pliki, znak) {
       y -= 26;
       tekst("Notatki z kart", 16, { waga: 700, razem: 60 });
       for (const [p, t] of o.notatki) wpis(p, t);
+    }
+    for (const r of o.rozdzialy ?? []) {
+      y -= 24;
+      tekst(r.tytul, 16, { waga: 700, razem: 60 });
+      for (const [p, t] of r.pola) wpis(p, t);
     }
   });
 

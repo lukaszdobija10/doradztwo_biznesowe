@@ -1,13 +1,10 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import { z } from "zod";
 
+import { GODZINA, wolno } from "@/lib/limit";
 import { wyslijDoKlienta } from "@/lib/mail";
 import { bezOdnosnikow, blokiKart } from "@/lib/wiadomosci";
+import { zlozPdf } from "@/server/pdf";
 import { mailDoKlienta } from "@/server/wiadomosci";
-
-import { LOGO, zloz } from "../../../../public/gra2027/druk.js";
 
 /**
  * Podsumowanie sesji z kart na podany adres. Bez logowania i bez zapisu.
@@ -26,31 +23,6 @@ const schemat = z.object({
     .max(20),
 });
 const TRYB = { solo: "Autocoaching", one: "Sesja 1:1", group: "Grupa" };
-
-const GODZINA = 3_600_000;
-const wyslane = new Map<string, number[]>();
-
-/** Zlicza w pamięci procesu. Ponowne uruchomienie strony zeruje liczniki. */
-function wolno(limity: [klucz: string, ile: number, okres: number][]) {
-  const teraz = Date.now();
-  for (const [k, czasy] of wyslane) if (teraz - czasy[czasy.length - 1] > 24 * GODZINA) wyslane.delete(k);
-  const ok = limity.every(([k, ile, okres]) => (wyslane.get(k) ?? []).filter((t) => teraz - t < okres).length < ile);
-  if (ok) for (const [k] of limity) wyslane.set(k, [...(wyslane.get(k) ?? []).filter((t) => teraz - t < 24 * GODZINA), teraz]);
-  return ok;
-}
-
-const plik = (nazwa: string) => readFile(path.join(process.cwd(), "public", "gra2027", nazwa));
-
-async function pdf(dok: Parameters<typeof zloz>[0]) {
-  const [opis, f4, f7, logo] = await Promise.all(["druk.json", "druk-400.ttf", "druk-700.ttf", "druk-logo.jpg"].map(plik));
-  const blob = zloz(
-    dok,
-    JSON.parse(opis.toString("utf8")),
-    { 400: new Uint8Array(f4), 700: new Uint8Array(f7) },
-    { ...LOGO, dane: new Uint8Array(logo) },
-  );
-  return Buffer.from(await blob.arrayBuffer());
-}
 
 const odpowiedz = (status: number, komunikat: string) => Response.json({ komunikat }, { status });
 
@@ -89,7 +61,7 @@ export async function POST(req: Request) {
   const dzien = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date());
   const meta = `${TRYB[tryb]}, ${dzien.split("-").reverse().join(".")}`;
   const [zalacznik, mail] = await Promise.all([
-    pdf({ tytul: "Plan działania", meta, osoby }),
+    zlozPdf({ tytul: "Plan działania", meta, osoby }),
     mailDoKlienta("karty", { imie: "", numer: "" }, blokiKart(osoby)),
   ]);
   const ok = await wyslijDoKlienta({

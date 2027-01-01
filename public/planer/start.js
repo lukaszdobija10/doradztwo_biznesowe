@@ -18,6 +18,12 @@ window.PlanerApp.start({
   links: [['Strona główna', '/'], KLIENT ? ['Konto', '/planer/konto'] : ['Panel strony', '/panel/zamowienia']],
   load: rok => pytaj(API + '?rok=' + rok),
   save: (klucz, rev, dane) => pytaj(API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ klucz, rev, dane }) }),
+  // Odpowiedź z komunikatem przychodzi też przy limicie i błędzie poczty, więc nie przechodzi przez pytaj().
+  async wyslij(dokument) {
+    const o = await fetch(API + '/wnioski', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dokument) });
+    if (o.status === 401) throw Object.assign(new Error('Sesja wygasła'), { code: 'login' });
+    return o.json();
+  },
   exportAll: async () => Object.fromEntries(Object.entries(await pytaj(API + '?rok=wszystkie')).map(([k, v]) => [k, v.data])),
   async download(nazwa, tresc, typ) {
     const url = URL.createObjectURL(new Blob([tresc], { type: typ + ';charset=utf-8' }));

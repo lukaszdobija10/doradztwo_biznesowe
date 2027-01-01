@@ -385,7 +385,7 @@ function timeBars(t) {
 function weekView() {
   const wk = P.week(V.d), key = 'week-' + wk, w = doc(key), days = P.weekDays(wk), prof = doc('profile'), q = P.weekQuarter(wk), Q = {}, today = P.today();
   doc('quarter-' + q).items.forEach(i => { if (i.name) Q[i.id] = i.name; });
-  const t = P.timeByCat(prof, days, getDay), lvl = P.LEVELS;
+  const t = P.timeByCat(prof, days, getDay);
   return [
     head('Tydzień ' + +wk.slice(6), dateLong(days[0]).replace(/ \d{4}$/, '') + ' – ' + dateLong(days[6]), 'tydzień'),
     zdanie(key, ['focus'], 'Fokus tygodnia', 'Po czym w piątek poznam, że to był dobry tydzień?'),
@@ -398,11 +398,9 @@ function weekView() {
         h('ul', {}, ag.map(c => h('li', {}, h('b', {}, c.time), ' ' + c.name))),
         h('p', {}, tk.length > 0 && 'Zadania ' + tk.filter(x => x.done).length + '/' + tk.length, tk.length > 0 && hb.length > 0 && h('br'), hb.length > 0 && 'Nawyki ' + ok + '/' + hb.length));
     }))),
+    review('week', 'Podsumowanie tygodnia', h('small', {}, 'Piątek, 30 minut'), karta(h('div', { class: 'pyt wiersz ocena' }, h('span', {}, 'Ocena tygodnia'), rate(key, ['score'], 5, 'Ocena tygodnia')))),
     listaZadan('zad-tydzien', 'Zadania tygodnia', days),
-    sec('Delegowanie', h('small', {}, 'Komu, co, na jakim poziomie samodzielności'), w.deleg.length > 0 && h('ul', { class: 'deleg' }, w.deleg.map(x => h('li', { class: x.done ? 'zrob' : '' }, check(key, ['deleg', x.id, 'done'], 'Odebrane: ' + (x.name || '')), inp(key, ['deleg', x.id, 'name'], { ph: 'Oczekiwany rezultat', label: 'Oczekiwany rezultat' }), inp(key, ['deleg', x.id, 'who'], { ph: 'Osoba', label: 'Osoba' }), sel(key, ['deleg', x.id, 'level'], lvl, { label: 'Poziom samodzielności' }), inp(key, ['deleg', x.id, 'due'], { type: 'date', label: 'Termin' }), del(key, ['deleg'], x.id, x.name)))),
-      add(key, ['deleg'], () => ({ name: '', who: '', level: 'rekomenduj', due: days[4] }), 'Deleguj zadanie')),
-    bilansCzasu(t),
-    review('week', 'Podsumowanie tygodnia', h('small', {}, 'Piątek, 30 minut'), karta(h('div', { class: 'pyt wiersz ocena' }, h('span', {}, 'Ocena tygodnia'), rate(key, ['score'], 5, 'Ocena tygodnia'))))
+    bilansCzasu(t)
   ];
 }
 
@@ -422,14 +420,15 @@ function monthView() {
     head(cap(monthName(ym)), pl(days.filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'miesiąc'),
     zdanie(key, ['focus'], 'Fokus miesiąca', 'Która jedna zmiana w tym miesiącu będzie miała największy wpływ?'),
     sec('Kalendarz miesiąca', null, h('div', { class: 'kal' }, P.DNI_S.map(x => h('span', { class: 'dz' }, x)), Array.from({ length: P.dow(days[0]) - 1 }, () => h('i')), days.map(s => { const d = getDay(s), hol = P.holiday(s), t = d && d.top[0]; return h('a', { href: hashOf('dzien', s), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny ') + (d && d.closed ? 'zam' : ''), 'aria-label': dateLong(s) + (hol ? ', ' + hol : '') + (d && d.closed ? ', dzień zamknięty' : '') }, h('b', {}, P.date(s).getDate()), hol && h('small', {}, hol), t && t.name && h('span', { class: t.done ? 'zrob' : '' }, t.name)); }))),
-    listaZadan('zad-miesiac', 'Zadania miesiąca', days),
-    bilansCzasu(st.t),
     review('month', 'Podsumowanie miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), [h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'dni z osiągniętym fokusem'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych')), karta(ocenaObszarow(key, 'Ocena obszarów życia'))],
-      { pole: { 'Kolejny miesiąc': h('label', { class: 'pyt' }, h('span', {}, 'Fokus na ' + monthName(P.addMonth(ym, 1))), area(nx, ['focus'], { label: 'Fokus kolejnego miesiąca', ph: 'Która jedna zmiana będzie miała największy wpływ?', rows: 2, class: 'pole' })) } })
+      { pole: { 'Kolejny miesiąc': h('label', { class: 'pyt' }, h('span', {}, 'Fokus na ' + monthName(P.addMonth(ym, 1))), area(nx, ['focus'], { label: 'Fokus kolejnego miesiąca', ph: 'Która jedna zmiana będzie miała największy wpływ?', rows: 2, class: 'pole' })) } }),
+    listaZadan('zad-miesiac', 'Zadania miesiąca', days),
+    bilansCzasu(st.t)
   ];
 }
 
 /* ---------- Kwartał ---------- */
+const LIDER = { strategia: 'Strategia i decyzje', delegowanie: 'Delegowanie', komunikacja: 'Komunikacja i feedback', ludzie: 'Rozwój ludzi', egzekucja: 'Egzekucja', zmiana: 'Zarządzanie zmianą', samoswiadomosc: 'Samoświadomość' };
 function quarterView() {
   const q = P.quarter(V.d), key = 'quarter-' + q, d = doc(key), y = q.slice(0, 4), weeks = P.quarterWeeks(q), tw = P.week(P.today()), full = d.items.length >= 3, R = ['pierwszy', 'drugi', 'trzeci', 'czwarty'][q.slice(6) - 1];
   return [
@@ -441,7 +440,7 @@ function quarterView() {
         [k.start, k.now, k.target].some(x => P.num(x) !== null) && h('span', { class: 'odo' }, inp(key, ['items', it.id, 'krs', k.id, 'start'], { num: 1, ph: 'start', label: 'Wartość startowa' }), inp(key, ['items', it.id, 'krs', k.id, 'now'], { num: 1, ph: 'teraz', label: 'Wartość obecna' }), inp(key, ['items', it.id, 'krs', k.id, 'target'], { num: 1, ph: 'cel', label: 'Wartość docelowa' })), del(key, ['items', it.id, 'krs'], k.id, k.name)))), add(key, ['items', it.id, 'krs'], () => ({ name: '' }), 'Dodaj kluczowy rezultat'))),
       full ? h('p', { class: 'pusto' }, 'Trzy priorytety to limit. Aby dodać nowy, usuń jeden z obecnych.') : add(key, ['items'], () => ({ name: '', krs: [] }), 'Dodaj priorytet')),
     sec('Tygodnie kwartału', h('small', {}, 'Rezultaty przypisane do priorytetów'), h('div', { class: 'przew' }, h('table', { class: 'tab mapa' }, h('thead', {}, h('tr', {}, h('th', {}, 'Priorytet'), weeks.map(w => h('th', { class: w === tw ? 'dzis' : '' }, h('a', { href: '#tydzien-' + w, title: dateShort(P.weekStart(w)) }, +w.slice(6)))))), h('tbody', {}, d.items.filter(i => i.name).map(it => h('tr', {}, h('th', { scope: 'row' }, it.name), weeks.map(w => { const r = (peek('week-' + w) || { items: [] }).items.filter(x => x.q === it.id && x.name), ok = r.filter(x => x.done).length; return h('td', { title: r.map(x => x.name).join('\n') }, r.length ? h('a', { href: '#tydzien-' + w, class: ok === r.length ? 'pelny' : '', 'aria-label': 'Tydzień ' + +w.slice(6) + ': ' + ok + ' z ' + r.length }, ok + '/' + r.length) : ''); }))))))),
-    review('quarter', 'Podsumowanie kwartału', h('small', {}, 'Oceny: 1 słabo, 5 bardzo dobrze'), null, { przed: { Leadership: h('div', { class: 'pytania lider' }, [['strategia', 'Strategia i decyzje'], ['delegowanie', 'Delegowanie'], ['komunikacja', 'Komunikacja i feedback'], ['ludzie', 'Rozwój ludzi'], ['egzekucja', 'Egzekucja'], ['zmiana', 'Zarządzanie zmianą'], ['samoswiadomosc', 'Samoświadomość']].map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['lider', k], 5, n)))) } })
+    review('quarter', 'Podsumowanie kwartału', h('small', {}, 'Oceny: 1 słabo, 5 bardzo dobrze'), null, { przed: { Leadership: h('div', { class: 'pytania lider' }, Object.entries(LIDER).map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['lider', k], 5, n)))) } })
   ];
 }
 
@@ -455,32 +454,35 @@ function yearStats(y) {
   return { hb, liczby: [[pr.length ? pct(pr.reduce((a, b) => a + b, 0) / pr.length) : '–', 'realizacji priorytetów'], [wi.length ? wi.filter(x => x.done).length + ' z ' + wi.length : '–', 'rezultatów tygodniowych'], [due ? pct(hb.reduce((n, x) => n + x.done, 0) / due) : '–', 'realizacji nawyków']] };
 }
 const MOZLIWOSCI = 'Jakie nowe, ekscytujące możliwości otworzą się przede mną, jeśli…';
-/* PDF składa moduł kart /gra2027 w przeglądarce, więc treści nie trafiają na serwer. Puste pola są pomijane. */
+/* PDF składa moduł kart /gra2027 w przeglądarce. Puste pola są pomijane. */
+const pelne = l => l.filter(x => x[1] && String(x[1]).trim());
+const punkty = l => l.map(x => x.name).filter(Boolean).map(x => '• ' + x).join('\n');
+const kierunekRoku = d => [['Moja misja', d.focus], [MOZLIWOSCI, d.mozliwosci], ['Moja deklaracja', punkty(d.deklaracja)],
+  ...Object.entries(P.AREAS).map(([a, n]) => ['Moje intencje: ' + n.toLowerCase(), [...Object.keys(d.misje).filter(k => P.area(k) === a).map(k => d.misje[k]), punkty(d.goals.filter(g => P.area(g.area) === a))].filter(Boolean).join('\n')])];
 function yearPdf(y) {
-  const d = doc('year-' + y), st = yearStats(y), nazwy = l => l.map(x => x.name).filter(Boolean), lista = l => nazwy(l).map(x => '• ' + x).join('\n'), pola = l => l.filter(x => x[1] && String(x[1]).trim());
+  const d = doc('year-' + y), st = yearStats(y), nazwy = l => l.map(x => x.name).filter(Boolean);
   const odp = (typ, przed) => P.REVIEWS[typ].map(([g, f, q]) => [przed + q, (d[g] || {})[f]]), byl = d.podroze.filter(x => x.done), plan = d.podroze.filter(x => !x.done);
   const miejsca = [[byl, 'Odwiedzone: '], [plan, 'Przede mną: ']].map(([l, t]) => nazwy(l).length ? t + nazwy(l).join(', ') : '').filter(Boolean).join('\n');
   const okresy = P.insights(Object.fromEntries(Object.keys(S.docs).filter(k => k.startsWith('quarter-' + y) || k.startsWith('month-' + y)).map(k => [k, S.docs[k].data]))).reverse();
   return { tytul: 'Podsumowanie roku ' + y, meta: dateLong(P.today()), osoby: [
-    ['', [['Moja misja', d.focus], [MOZLIWOSCI, d.mozliwosci], ['Moja deklaracja', lista(d.deklaracja)],
-      ...Object.entries(P.AREAS).map(([a, n]) => ['Moje intencje: ' + n.toLowerCase(), [...Object.keys(d.misje).filter(k => P.area(k) === a).map(k => d.misje[k]), lista(d.goals.filter(g => P.area(g.area) === a))].filter(Boolean).join('\n')]),
-      ['Podróże', miejsca], ['Rutyny', st.hb.filter(x => !x.until).map(x => '• ' + x.name + (x.due ? ': ' + pct(x.done / x.due) : '')).join('\n')], ['Czego w tym roku nie robię', lista(d.stop.map(name => ({ name })))]]],
+    ['', [...kierunekRoku(d),
+      ['Podróże', miejsca], ['Rutyny', st.hb.filter(x => !x.until).map(x => '• ' + x.name + (x.due ? ': ' + pct(x.done / x.due) : '')).join('\n')], ['Czego w tym roku nie robię', punkty(d.stop.map(name => ({ name })))]]],
     ['Wnioski z roku', [['Rok w liczbach', st.liczby.filter(x => x[0] !== '–').map(x => '• ' + x[0] + ' ' + x[1]).join('\n')], ...odp('year', ''), ...odp('before', 'Bilans ' + (y - 1) + ': ')]],
     ['Wnioski z kwartałów i miesięcy', okresy.flatMap(e => e.qa.map(([q, t]) => [wTytul(e) + ': ' + q, t]))]
-  ].map(([nazwa, p]) => ({ nazwa, pola: pola(p), notatki: [] })).filter((o, i) => !i || o.pola.length) };
+  ].map(([nazwa, p]) => ({ nazwa, pola: pelne(p), notatki: [] })).filter((o, i) => !i || o.pola.length) };
 }
-async function savePdf(y, e) {
+async function savePdf(e, nazwa, dok, gotowe) {
   const b = e.currentTarget; b.disabled = true; toast('Przygotowuję PDF…');
   try {
     const m = await import('/gra2027/druk.js?' + WERSJA), zloz = await m.przygotuj();
-    await S.adapter.download('podsumowanie-roku-' + y + '.pdf', zloz(yearPdf(y)), 'application/pdf'); toast('Pobrano podsumowanie roku ' + y + '.');
+    await S.adapter.download(nazwa + '.pdf', zloz(dok()), 'application/pdf'); toast(gotowe);
   } catch (x) { toast('Nie udało się przygotować PDF. Sprawdź połączenie i spróbuj ponownie.'); }
   b.disabled = false;
 }
 function yearView() {
   const y = P.year(V.d), key = 'year-' + y, d = doc(key), prev = peek('year-' + (y - 1)), today = P.today();
   const months = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0')), sat = Object.entries(P.holidays(y)).filter(([s]) => P.dow(s) === 6), prof = doc('profile');
-  const misje = d.misje, rut = prof.habits.filter(x => x.name && !x.until), pdf = () => btn('Pobierz PDF', e => savePdf(y, e), 'b');
+  const misje = d.misje, rut = prof.habits.filter(x => x.name && !x.until), pdf = () => btn('Pobierz PDF', e => savePdf(e, 'podsumowanie-roku-' + y, () => yearPdf(y), 'Pobrano podsumowanie roku ' + y + '.'), 'b');
   const POLA = ['focus', 'mozliwosci', 'deklaracja', 'misje', 'goals', 'podroze', 'postawa'], ma = x => POLA.some(f => typeof x[f] === 'string' ? x[f] : Object.keys(x[f] || {}).length);
   const przenies = () => { const n = doc(key); POLA.forEach(f => { if (prev[f] !== undefined) n[f] = P.clone(prev[f]); }); n.goals.forEach(g => ['measure', 'unit', 'base', 'now', 'target'].forEach(f => delete g[f])); touch(key); render(); };
   return [
@@ -506,7 +508,7 @@ function yearView() {
 }
 
 /* ---------- Wnioski: archiwum podsumowań i notatek ---------- */
-const F = { typ: 'sum', cz: '', q: '', n: 40 };
+const F = { typ: 'sum', cz: '', q: '', n: 40, rok: '' };
 const TYPY = { sum: 'Podsumowania', week: 'Tygodnie', month: 'Miesiące', quarter: 'Kwartały', year: 'Lata', day: 'Dni' };
 const pasuje = { sum: t => t !== 'day', week: t => t === 'week', month: t => t === 'month', quarter: t => t === 'quarter', year: t => t === 'year' || t === 'before', day: t => t === 'day' };
 const wTytul = e => { const a = e.key.slice(e.key.indexOf('-') + 1); return { week: () => 'Tydzień ' + +a.slice(6), month: () => cap(monthName(a)), quarter: () => 'Kwartał ' + a.slice(6) + ', ' + a.slice(0, 4), year: () => 'Rok ' + a, before: () => 'Bilans roku ' + (a - 1), day: () => cap(P.DNI[P.dow(a) - 1]) + ', ' + dateLong(a) }[e.type](); };
@@ -530,12 +532,46 @@ function insightList() {
   });
   return [q && h('p', { class: 'pusto' }, 'Znaleziono: ' + list.length), out, list.length > F.n && btn('Pokaż starsze (' + (list.length - F.n) + ')', () => { F.n += 40; render(); }, 'b'), more];
 }
+/* Pełna dokumentacja: kierunek roku, każde podsumowanie z fokusem i ocenami oraz zapiski z dni, od najstarszych. */
+function dokumentacja(zakres) {
+  const docs = Object.fromEntries(Object.entries(S.docs).map(([k, v]) => [k, v.data])), wg = new Map(P.insights(docs).map(e => [e.type + ' ' + e.key, e]));
+  const oceny = (nazwy, o, dop = '') => Object.entries(nazwy).filter(([k]) => (o || {})[k + dop]).map(([k, n]) => n + ' ' + o[k + dop] + '/5').join(', ');
+  const qa = (typ, k) => ((wg.get(typ + ' ' + k) || {}).qa || []).map(x => [x[0], x[1]]);
+  const okresy = (typ, y) => Object.keys(docs).filter(k => k.startsWith(typ + '-' + y)).sort().map(k => {
+    const d = docs[k], odp = qa(typ, k), tydz = typ === 'week' && P.weekDays(k.slice(5));
+    const pola = pelne([['Fokus', typ === 'day' ? odp.length && d.top[0].name : !d.focusProp && d.focus], ['Ocena tygodnia', typ === 'week' && d.score && d.score + '/5'],
+      ['Obszary życia', typ === 'month' && oceny(P.AREAS, d.ratings)], ['Ocena przywództwa', typ === 'quarter' && oceny(LIDER, d.lider)], ...odp]);
+    return { tytul: wTytul({ type: typ, key: k }) + (tydz ? ', ' + dateShort(tydz[0]) + ' – ' + dateShort(tydz[6]) : ''), pola };
+  }).filter(r => r.pola.length);
+  const osoby = lataZWpisami().filter(y => !zakres || y === zakres).flatMap(y => {
+    const k = 'year-' + y, d = { ...P.make(k), ...docs[k] };
+    return [{ nazwa: 'Rok ' + y, pola: pelne(kierunekRoku(d)), rozdzialy: [
+      { tytul: 'Bilans roku ' + (y - 1), pola: pelne([['Obszary życia na początku roku', oceny(P.AREAS, d.ratings, '0')], ...qa('before', k)]) },
+      { tytul: 'Podsumowanie roku', pola: pelne([['Obszary życia na koniec roku', oceny(P.AREAS, d.ratings, '1')], ...qa('year', k)]) }].filter(r => r.pola.length) },
+    ...[['quarter', 'Kwartały'], ['month', 'Miesiące'], ['week', 'Tygodnie'], ['day', 'Zapiski z dni']].map(([t, n]) => ({ nazwa: n + ' ' + y, pola: [], rozdzialy: okresy(t, y) }))];
+  }).filter(o => o.pola.length || o.rozdzialy.length);
+  return { tytul: 'Wnioski i myśli', meta: (zakres ? 'rok ' + zakres : 'cały okres') + ', ' + dateLong(P.today()), osoby: osoby.map(o => ({ ...o, notatki: [] })) };
+}
+const lataZWpisami = () => [...new Set(Object.keys(S.docs).filter(k => S.docs[k].rev || S.docs[k].dirty).map(P.keyYear).filter(Boolean))].sort().map(String);
+function dokumentBox() {
+  const lata = lataZWpisami(); if (!lata.includes(F.rok)) F.rok = '';
+  const zloz = fn => e => { const d = dokumentacja(F.rok); d.osoby.length ? fn(e, d) : toast('Nie ma jeszcze wpisów do dokumentu.'); };
+  return h('div', { class: 'info dokument' }, h('p', {}, h('b', {}, 'Pełna dokumentacja'), h('small', {}, 'Misja i intencje, wszystkie podsumowania, notatki i zapiski z dni w jednym PDF.')),
+    lata.length > 1 && h('select', { id: 'zakres', class: 'pole', 'aria-label': 'Zakres dokumentacji', onchange: e => { F.rok = e.target.value; } }, [['', 'Cały okres'], ...lata.map(y => [y, 'Rok ' + y])].map(([v, n]) => h('option', { value: v, selected: F.rok === v }, n))),
+    h('div', { class: 'rzad' }, btn('Pobierz PDF', zloz((e, d) => savePdf(e, 'wnioski-' + (F.rok || P.today()), () => d, 'Pobrano dokumentację wniosków.')), 'b glowny'),
+      S.adapter.wyslij && btn('Wyślij na mój e-mail', zloz(async (e, d) => {
+        const b = e.currentTarget; b.disabled = true; toast('Wysyłam…');
+        try { toast((await S.adapter.wyslij({ meta: d.meta, osoby: d.osoby.map(({ nazwa, pola, rozdzialy }) => ({ nazwa, pola, rozdzialy })) })).komunikat); } catch (x) { toast(x.code === 'login' ? 'Sesja wygasła. Zaloguj się ponownie i wyślij jeszcze raz.' : 'Nie udało się wysłać. Sprawdź połączenie albo pobierz PDF.'); }
+        b.disabled = false;
+      }), 'b')));
+}
 function insightView() {
   const t = P.today(), box = h('div', { id: 'lista-wnioskow', 'aria-live': 'polite' }, insightList());
   const fill = () => box.replaceChildren(...insightList().flat(9).filter(Boolean));
   const s = h('input', { id: 'szukaj', type: 'text', inputmode: 'search', autocomplete: 'off', class: 'pole', placeholder: 'Szukaj w pytaniach, odpowiedziach i notatkach', 'aria-label': 'Szukaj we wnioskach', value: F.q, oninput: () => { F.q = s.value; F.n = 40; fill(); } });
   return [
     head('Wnioski', 'Wszystkie podsumowania i notatki, od najnowszych'),
+    dokumentBox(),
     h('div', { class: 'rzad' }, h('span', { class: 'uzup' }, 'Uzupełnij podsumowanie:'), [['tydzien', 'Ten tydzień'], ['miesiac', cap(P.MIES[+t.slice(5, 7) - 1])], ['kwartal', 'Kwartał ' + P.quarter(t).slice(6)], ['rok', 'Rok ' + P.year(t)]].map(([v, n]) => h('a', { class: 'b', href: hashOf(v, t), onclick: () => { jump = '#przeglad'; } }, n))),
     h('div', { class: 'filtr' }, s, h('select', { id: 'czesc', class: 'pole', 'aria-label': 'Rodzaj refleksji', onchange: e => { F.cz = e.target.value; F.n = 40; fill(); } }, [['', 'Wszystkie odpowiedzi'], ...P.REFLEKSJE.map(x => [x, x])].map(([v, n]) => h('option', { value: v, selected: F.cz === v }, n))),
       h('div', { class: 'typy', role: 'group', 'aria-label': 'Rodzaj wpisów' }, Object.entries(TYPY).map(([k, n]) => h('button', { type: 'button', class: 'b', id: 'typ-' + k, 'aria-pressed': String(F.typ === k), onclick: () => { F.typ = k; F.n = 40; render(); } }, n)))),

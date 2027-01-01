@@ -75,7 +75,6 @@ P.AREAS = { majatek: 'Majątek', praca: 'Praca', rozwoj: 'Rozwój osobisty', zyc
 P.area = a => P.AREAS[a] ? a : 'praca';
 P.CATS = { strategia: 'Strategia', zespol: 'Zespół', operacje: 'Operacje', doradztwo: 'Doradztwo', rozwoj: 'Rozwój', prywatne: 'Prywatne' };
 P.KINDS = { tydzien: 'co tydzień', miesiac: 'ostatni dzień roboczy miesiąca', kwartal: 'druga środa ostatniego miesiąca kwartału' };
-P.LEVELS = { zbadaj: 'Zbadaj i przedstaw opcje', rekomenduj: 'Zarekomenduj, ja decyduję', dzialaj: 'Zdecyduj i poinformuj mnie', pelna: 'Pełna odpowiedzialność' };
 
 /* ---------- Dane startowe ---------- */
 /* Kod jest neutralny: osobiste cele, zobowiązania i nawyki są w bazie albo w pliku
@@ -85,7 +84,7 @@ P.defaults = {
   year: () => ({ focus: '', mozliwosci: '', deklaracja: [], before: {}, misje: {}, goals: [], podroze: [], postawa: [], stop: ['', '', ''], ratings: {}, review: {} }),
   quarter: () => ({ focus: '', items: [], review: {} }),
   month: () => ({ focus: '', review: {}, ratings: {}, next: ['', '', ''] }),
-  week: () => ({ focus: '', items: [1,2,3].map(i => ({ id: 'w' + i, name: '' })), deleg: [], review: {} }),
+  week: () => ({ focus: '', items: [1,2,3].map(i => ({ id: 'w' + i, name: '' })), review: {} }),
   day: () => ({ top: [1,2,3].map(i => ({ id: 't' + i, name: '' })), tasks: [], plan: {}, habits: {}, checkin: {}, close: {}, notes: '' })
 };
 P.make = key => {

@@ -48,7 +48,6 @@ dodaj('month-' + P.ym(t), { focus: 'Ustalić zasady przekazywania klientów.', n
 dodaj('week-' + wk, {
   focus: 'Przekazać pierwszych trzech klientów.',
   items: [{ id: 'w1', name: 'Karta klienta gotowa dla trzech firm' }, { id: 'w2', name: 'Rozmowy o nowej roli z dwiema osobami' }, { id: 'w3', name: 'Oferta dla nowego klienta wysłana' }],
-  deleg: [{ id: 'o1', name: 'Raport sprzedaży za ubiegły miesiąc', who: 'Ania', level: 'dzialaj', due: dni[3] }],
 });
 const pop = P.week(P.add(t, -7));
 dodaj('week-' + pop, {
