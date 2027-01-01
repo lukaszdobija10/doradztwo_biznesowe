@@ -106,6 +106,27 @@ P.dopisz = (key, data, plik, dzis) => {
   }
   return d;
 };
+/* Niedokończone zadania z minionych dni przechodzą na dziś. Zadanie zachowuje swoje id, więc gdy to samo zrobią
+   dwa urządzenia, scalanie kart nie utworzy duplikatu. `od` pamięta dzień, w którym zadanie powstało.
+   Zwraca zmienione klucze i liczbę zadań. */
+P.zalegle = (docs, dzis, karta) => {
+  const klucze = Object.keys(docs).filter(k => k.startsWith('day-') && k.slice(4) < dzis).sort(), zmienione = new Set();
+  let n = 0;
+  for (const k of klucze) {
+    const s = k.slice(4), d = docs[k], czeka = x => x.name && x.name.trim() && !x.done && !x.moved, top = d.top.filter(czeka), tasks = d.tasks.filter(czeka);
+    if (!top.length && !tasks.length) continue;
+    const cel = karta('day-' + dzis), jest = new Set(cel.tasks.map(x => x.id));
+    for (const x of [...top.map(x => ({ ...x, id: x.id + '-' + s })), ...tasks]) {
+      const y = { id: x.id, name: x.name, od: x.od || s }; if (x.w && P.week(s) === P.week(dzis)) y.w = x.w;
+      if (!jest.has(y.id)) { cel.tasks.push(y); n++; }
+    }
+    top.forEach(x => { x.moved = dzis; }); d.tasks = d.tasks.filter(x => !tasks.includes(x));
+    zmienione.add(k).add('day-' + dzis);
+  }
+  return { klucze: [...zmienione], n };
+};
+/* Zadania z podanych dni: fokus, priorytety i pozostałe. Przeniesione liczą się tam, dokąd trafiły. */
+P.zadania = (dni, getDay) => dni.flatMap(s => { const d = getDay(s); return d ? ['top', 'tasks'].flatMap(l => d[l].filter(x => x.name && x.name.trim() && !x.moved).map(x => ({ s, lista: l, x }))) : []; });
 P.keyYear = key => key === 'profile' ? 0 : +key.split('-')[1];
 
 /* ---------- Zobowiązania ---------- */

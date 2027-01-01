@@ -227,6 +227,7 @@ async function route() {
     if (my === token) $('#widok').replaceChildren(h('div', { class: 'czekaj' }, h('h1', {}, e.code === 'login' ? 'Sesja wygasła' : 'Nie udało się wczytać planera'), h('p', {}, e.code === 'login' ? 'Zaloguj się ponownie, aby otworzyć planer.' : 'Sprawdź połączenie z internetem i spróbuj jeszcze raz.'), e.code === 'login' ? h('a', { class: 'b glowny', href: S.adapter.loginUrl }, 'Zaloguj się') : btn('Spróbuj ponownie', route, 'b glowny')));
     return;
   }
+  await przeniesZalegle();
   if (my !== token) return;
   render(); window.scrollTo(0, 0);
   if (jump) { const e = $(jump); jump = false; if (e) e.scrollIntoView(); }
@@ -310,7 +311,7 @@ function weekItems(s) { const o = {}; doc('week-' + P.week(s)).items.forEach(i =
 function dayView() {
   const s = V.d, key = 'day-' + s, d = doc(key), prof = doc('profile'), hol = P.holiday(s), ag = P.agenda(prof, s), W = weekItems(s), today = P.today();
   const n = countProps();
-  const task = (list, it, ph) => h('li', { class: it.done ? 'zrob' : '' }, check(key, [list, it.id, 'done'], 'Zrobione: ' + (it.name || ph)), inp(key, [list, it.id, 'name'], { ph, label: ph }), it.moved && h('small', { class: 'przen' }, 'przeniesione na ' + dateShort(it.moved)),
+  const task = (list, it, ph) => h('li', { class: it.done ? 'zrob' : '' }, check(key, [list, it.id, 'done'], 'Zrobione: ' + (it.name || ph)), inp(key, [list, it.id, 'name'], { ph, label: ph }), it.moved ? h('small', { class: 'przen' }, 'przeniesione na ' + dateShort(it.moved)) : it.od && h('small', { class: 'przen' }, 'od ' + dateShort(it.od)),
     Object.keys(W).length > 0 && sel(key, [list, it.id, 'w'], W, { empty: 'bez powiązania', label: 'Rezultat tygodnia', class: 'maly' }), list === 'tasks' && del(key, ['tasks'], it.id, it.name));
   const left = [...d.top, ...d.tasks].filter(i => i.name && !i.done && !i.moved);
   const hours = []; for (let x = +prof.planFrom; x <= +prof.planTo; x++) hours.push(x);
@@ -336,7 +337,7 @@ function dayView() {
         sec('Nawyki', h('a', { href: hashOf('nawyki', s) }, 'Cały miesiąc'), habits.length ? h('ul', { class: 'lista nawyk' }, habits.map(x => h('li', {}, check(key, ['habits', x.id], x.name, { disabled: s > today }), h('label', { for: fid(key, ['habits', x.id]) }, x.name, h('small', {}, x.cue))))) : h('p', { class: 'pusto' }, 'Na ten dzień nie zaplanowano nawyków.')),
         sec('Notatki', null, area(key, ['notes'], { label: 'Notatki', rows: 4, ph: 'Ustalenia, pomysły, numery spraw' })),
         sec('Zamknięcie dnia', null, ask(key, ['close', 'win'], 'Którą obietnicę daną sobie udało mi się dziś spełnić?', '', 1), ask(key, ['close', 'lesson'], 'Co jutro zrobię inaczej?', '', 1),
-          s <= today && btn(d.closed ? 'Otwórz dzień ponownie' : 'Zamknij dzień', () => { put(key, ['closed'], d.closed ? undefined : 1); render(); if (d.closed) toast('Dzień zamknięty' + (left.length ? '. Niedokończone: ' + left.length : ''), left.length ? 'Przenieś na jutro' : null, () => moveOn(s, left)); }, d.closed ? 'b' : 'b glowny')))),
+          s <= today && btn(d.closed ? 'Otwórz dzień ponownie' : 'Zamknij dzień', () => { put(key, ['closed'], d.closed ? undefined : 1); render(); if (d.closed) toast('Dzień zamknięty.' + (left.length ? ' Niedokończone zadania przejdą na kolejny dzień: ' + left.length : '')); }, d.closed ? 'b' : 'b glowny')))),
     pyt.length > 0 && zwijane('postawa-' + s, 'postawa', 'Przywracanie postawy', Object.values(d.postawa || {}).some(Boolean),
       h('div', { class: 'pytania' }, pyt.map(x => h('label', { class: 'pyt' }, h('span', {}, x.name), area(key, ['postawa', x.id], { ph: 'Odpowiedz szczerze, jednym lub dwoma zdaniami', label: x.name, rows: 2, class: 'pole' })))), h('p', { class: 'uwaga' }, 'Odpowiedzi znajdziesz później we ', h('a', { href: '#wnioski' }, 'Wnioskach'), ', w kartach dni.'))
   ];
@@ -345,10 +346,28 @@ async function moveOn(s, left) {
   const next = P.add(s, 1); await loadYear(P.year(next)).catch(() => {});
   const nk = 'day-' + next, a = doc('day-' + s), b = doc(nk), sameW = P.week(s) === P.week(next), ids = left.map(x => x.id);
   const wasA = P.clone(a), wasB = P.clone(b);
-  left.forEach(x => b.tasks.push({ id: P.id(), name: x.name, ...(sameW && x.w ? { w: x.w } : {}) }));
+  left.forEach(x => b.tasks.push({ id: P.id(), name: x.name, od: x.od || s, ...(sameW && x.w ? { w: x.w } : {}) }));
   a.tasks = a.tasks.filter(x => !ids.includes(x.id)); a.top.forEach(x => { if (ids.includes(x.id)) x.moved = next; });
   touch('day-' + s); touch(nk); render();
   toast('Przeniesiono na ' + dateShort(next) + ': ' + left.length, 'Cofnij', () => { S.docs['day-' + s].data = wasA; S.docs[nk].data = wasB; touch('day-' + s); touch(nk); render(); });
+}
+/* Raz na dobę: to, czego nie udało się skończyć, samo trafia na dziś. Przed kolejną dobą w otwartej karcie
+   pobieramy świeże dane, bo zadanie mogło zostać odhaczone na innym urządzeniu. */
+let przeniesiono = '';
+async function przeniesZalegle() {
+  const t = P.today(), y = P.year(t); if (przeniesiono === t) return;
+  try { await Promise.all([y - 1, y].map(n => loadYear(n, !!przeniesiono))); } catch (e) { return; }
+  if (przeniesiono === t) return; przeniesiono = t;
+  const r = P.zalegle(Object.fromEntries(Object.entries(S.docs).map(([k, d]) => [k, d.data])), t, doc);
+  r.klucze.forEach(touch); if (r.n) toast('Niedokończone zadania przeniesione na dziś: ' + r.n);
+}
+/* Zadania z okresu: odhaczenie działa na tej samej karcie dnia, więc widać je w każdym widoku. */
+function listaZadan(id, tytul, dni) {
+  const l = P.zadania(dni, getDay), zr = l.filter(z => z.x.done).length;
+  return zwijane(id, 'zadania', l.length ? tytul + ': ' + zr + ' z ' + l.length : tytul, true, l.length
+    ? h('ul', {}, l.map(({ s, lista, x }) => h('li', { class: x.done ? 'zrob' : '' }, check('day-' + s, [lista, x.id, 'done'], 'Zrobione: ' + x.name), h('label', { for: fid('day-' + s, [lista, x.id, 'done']) }, x.name),
+      lista === 'top' && x.id === 't1' && h('small', { class: 'etfokus' }, 'fokus'), h('a', { href: hashOf('dzien', s), title: 'Otwórz dzień' }, P.DNI_S[P.dow(s) - 1] + ', ' + dateShort(s)))))
+    : h('p', { class: 'pusto' }, 'Zadania wpisane w poszczególnych dniach pojawią się tutaj.'));
 }
 function countProps() {
   const p = doc('profile'), y = V.d.slice(0, 4), yd = doc('year-' + y), q = doc('quarter-' + P.quarter(V.d));
@@ -379,6 +398,7 @@ function weekView() {
         h('ul', {}, ag.map(c => h('li', {}, h('b', {}, c.time), ' ' + c.name))),
         h('p', {}, tk.length > 0 && 'Zadania ' + tk.filter(x => x.done).length + '/' + tk.length, tk.length > 0 && hb.length > 0 && h('br'), hb.length > 0 && 'Nawyki ' + ok + '/' + hb.length));
     }))),
+    listaZadan('zad-tydzien', 'Zadania tygodnia', days),
     sec('Delegowanie', h('small', {}, 'Komu, co, na jakim poziomie samodzielności'), w.deleg.length > 0 && h('ul', { class: 'deleg' }, w.deleg.map(x => h('li', { class: x.done ? 'zrob' : '' }, check(key, ['deleg', x.id, 'done'], 'Odebrane: ' + (x.name || '')), inp(key, ['deleg', x.id, 'name'], { ph: 'Oczekiwany rezultat', label: 'Oczekiwany rezultat' }), inp(key, ['deleg', x.id, 'who'], { ph: 'Osoba', label: 'Osoba' }), sel(key, ['deleg', x.id, 'level'], lvl, { label: 'Poziom samodzielności' }), inp(key, ['deleg', x.id, 'due'], { type: 'date', label: 'Termin' }), del(key, ['deleg'], x.id, x.name)))),
       add(key, ['deleg'], () => ({ name: '', who: '', level: 'rekomenduj', due: days[4] }), 'Deleguj zadanie')),
     bilansCzasu(t),
@@ -402,6 +422,7 @@ function monthView() {
     head(cap(monthName(ym)), pl(days.filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'miesiąc'),
     zdanie(key, ['focus'], 'Fokus miesiąca', 'Która jedna zmiana w tym miesiącu będzie miała największy wpływ?'),
     sec('Kalendarz miesiąca', null, h('div', { class: 'kal' }, P.DNI_S.map(x => h('span', { class: 'dz' }, x)), Array.from({ length: P.dow(days[0]) - 1 }, () => h('i')), days.map(s => { const d = getDay(s), hol = P.holiday(s), t = d && d.top[0]; return h('a', { href: hashOf('dzien', s), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny ') + (d && d.closed ? 'zam' : ''), 'aria-label': dateLong(s) + (hol ? ', ' + hol : '') + (d && d.closed ? ', dzień zamknięty' : '') }, h('b', {}, P.date(s).getDate()), hol && h('small', {}, hol), t && t.name && h('span', { class: t.done ? 'zrob' : '' }, t.name)); }))),
+    listaZadan('zad-miesiac', 'Zadania miesiąca', days),
     bilansCzasu(st.t),
     review('month', 'Podsumowanie miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), [h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'dni z osiągniętym fokusem'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych')), karta(ocenaObszarow(key, 'Ocena obszarów życia'))],
       { pole: { 'Kolejny miesiąc': h('label', { class: 'pyt' }, h('span', {}, 'Fokus na ' + monthName(P.addMonth(ym, 1))), area(nx, ['focus'], { label: 'Fokus kolejnego miesiąca', ph: 'Która jedna zmiana będzie miała największy wpływ?', rows: 2, class: 'pole' })) } })
@@ -631,6 +652,7 @@ async function start(adapter) {
     if (S.status === 'login' || S.status === 'blad') return flush();
     if (Date.now() - lastSync < 20000 || S.status !== 'ok') return; lastSync = Date.now();
     try { await Promise.all([0, ...Object.keys(S.years).map(Number).filter(Boolean)].map(y => loadYear(y, true))); } catch (e) { return; }
+    await przeniesZalegle();
     const t = P.today(); if (V.view === 'dzien' && V.d === seen && t !== seen) { seen = t; return go('dzien', t); } seen = t; render();
   });
   await route();
