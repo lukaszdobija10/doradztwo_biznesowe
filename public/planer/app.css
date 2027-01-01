@@ -248,6 +248,36 @@ mark{background:var(--limonka2);color:var(--ciemny);border-radius:2px}
 .miejsca{grid-template-columns:1fr 1fr;gap:0 12px}.miejsca .usun{width:28px}.kr li{flex-wrap:wrap}.kr li>input[type=text]{flex:1}.kr .odo{order:3;width:100%;padding-left:34px}
 .seria li{grid-template-columns:minmax(0,1fr) 90px}.seria li>:last-child{grid-column:1/-1}.siatka th[scope],.siatka thead th:first-child{min-width:130px;max-width:130px;font-size:14px;line-height:1.3}.mapa th[scope]{min-width:160px}
 .pyt.wiersz{flex-wrap:wrap;gap:4px 12px}.pyt.wiersz+.pyt.wiersz{margin-top:12px}.skala button{min-width:42px;height:44px}.slupki>div{grid-template-columns:86px minmax(0,1fr) 100px}.stan.ok{display:none}}
+/* Układ ze strony głównej, tylko na ekranie: pasy bieli i szarości na całą szerokość, duże tytuły z kreską,
+   białe karty z cienką ramką i grafitową tabliczką. Wydruk zachowuje układ oszczędzający papier. */
+@media screen{
+.pas{border-image:conic-gradient(var(--panel) 0 0) fill 0//0 100vw}
+#widok>.pas,.w-rok>section{margin-top:0!important;padding-block:52px}
+#widok>*+.pas{margin-top:52px!important}#widok.w-rok>section+.pas{margin-top:0!important}
+#widok:has(>.pas:last-child){padding-bottom:0}
+.w-rok>section::before,#przeglad::before{content:"";display:block;width:64px;height:6px;background:var(--limonka);margin-bottom:16px}
+.w-rok>section h2,#przeglad h2{font-size:clamp(26px,2.9vw,36px);line-height:1.2;letter-spacing:-.01em}
+.w-rok>section>.tyt,#przeglad>.tyt{margin-bottom:22px}
+.karta{background:#fff;border:1px solid var(--linia);border-radius:8px;padding:22px 24px 24px;margin-top:14px!important}
+.karta .czesc{border:0;margin:0 0 14px;padding:0}.karta h3.czesc,.karta .czesc h3{font-size:20px}.karta .pytania.lider{margin-bottom:22px}
+#przeglad .liczby{border:0;gap:14px;margin:0;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}#przeglad .liczby div{background:#fff;border:1px solid var(--linia);border-radius:8px;padding:16px 18px}
+.deklaracja{background:none;border-radius:0;padding-inline:0}.deklaracja h2{margin-bottom:18px}.deklaracja textarea{font-size:17px}
+.obszary{gap:20px}
+.misja{display:flex;flex-direction:column;background:#fff;border:1px solid var(--linia);border-radius:8px;padding:14px}
+.misja h3{background:var(--grafit);color:#fff;border-radius:6px;padding:26px 20px 18px;font-size:24px;line-height:1.2}.misja h3::after{content:"";display:block;width:44px;height:4px;background:var(--limonka);margin-top:12px}
+.wnetrze{padding:12px 20px 8px}.misja .tresc{font-size:17px}
+.zdania:is(.miejsca,.pytpost),.odmowy{display:grid;gap:12px;margin-bottom:10px}
+.miejsca{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.pytpost{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.odmowy{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.miejsca li,.pytpost li,.odmowy li{background:#fff;border:1px solid var(--linia);border-radius:8px;padding:6px 8px 6px 16px}.odmowy li{padding-right:16px}
+.pytpost li{align-items:center}.pytpost textarea{font-weight:700}.odmowy input:not(:hover,:focus){border-color:transparent}
+.rutyny li{background:#fff;border:1px solid var(--grafit);border-radius:999px;padding:9px 20px;font-size:15px;font-weight:700}
+.zwij{border:1px solid var(--linia);border-radius:8px;padding-inline:24px}.w-rok>.zwij{margin:0 0 52px!important}
+.prio{border:1px solid var(--linia);border-radius:8px;padding:14px 12px 18px 22px;margin-top:14px}.prio~.pusto,.prio~.link,.prio~.b{margin-top:14px}#przeglad>label.karta>span{font-size:20px;font-weight:700;padding-bottom:8px}
+/* pole w trakcie pisania: wyraźna dolna linia zamiast ramki ściśniętej wokół tekstu */
+:is(input:not([type=checkbox]):not([type=file]),textarea,select):focus-visible{outline:0}
+.pole:focus{box-shadow:0 0 0 1px var(--grafit)!important}}
+@media screen and (min-width:1000px){.deklaracja .zdania{columns:2;column-gap:48px}.deklaracja .zdania li{break-inside:avoid}}
+@media screen and (max-width:620px){#widok>.pas,.w-rok>section{padding-block:36px}#widok>*+.pas{margin-top:36px!important}.karta{padding:18px 16px 20px}.karta .pyt.wiersz{flex-wrap:nowrap}.karta .skala button{min-width:34px}.misja{padding:10px}.wnetrze{padding:10px 10px 6px}.misja h3{padding:20px 16px 16px;font-size:22px}.miejsca{grid-template-columns:1fr 1fr;gap:8px}.miejsca li{padding:2px 2px 2px 10px;gap:6px}.zwij{padding-inline:16px}.prio{padding:10px 6px 14px 14px}#przeglad .liczby{grid-template-columns:1fr 1fr;gap:8px}#przeglad .liczby div{padding:12px 14px}#przeglad .liczby.male{grid-template-columns:1fr}}
 @media print{
 @page{size:A4;margin:11mm}@page szeroka{size:A4 landscape;margin:10mm}
 #pasek,#zaslona,#dol,.stan,#toast,.nawig,.usun,.b,.link,.prop,.info{display:none!important}

@@ -137,13 +137,15 @@ function ask(key, path, label, ph, rows = 2) { return h('label', { class: 'pyt' 
    przed[część] staje nad pytaniami części, pole[część] jest jej dodatkowym polem. */
 function review(type, title, side, top, { przed = {}, pole = {} } = {}) {
   const key = type === 'week' ? 'week-' + P.week(V.d) : type === 'month' ? 'month-' + P.ym(V.d) : type === 'quarter' ? 'quarter-' + P.quarter(V.d) : 'year-' + P.year(V.d), odp = doc(key).review || {};
-  const pyt = ([g, f, q], rows, ph) => h('label', { class: 'pyt' }, h('span', {}, q), area(key, [g, f], { ph, label: q, rows, class: 'pole' }));
+  const pyt = ([g, f, q], rows, ph, klasa = '') => h('label', { class: 'pyt' + klasa }, h('span', {}, q), area(key, [g, f], { ph, label: q, rows, class: 'pole' }));
   const czesci = new Map(); P.REVIEWS[type].filter(x => x[3] && (!x[4] || odp[x[1]])).forEach(x => czesci.set(x[3], [...(czesci.get(x[3]) || []), x]));
-  const e = sec(title, side, top, [...czesci].map(([t, l]) => [h('h3', { class: 'czesc' }, t), przed[t], h('div', { class: 'pytania' + (l.length === 3 && !pole[t] ? ' trzy' : '') }, l.map(x => pyt(x, 2, 'Zapisz wniosek…')), pole[t])]),
-    P.REVIEWS[type].filter(x => x[1] === 'note').map(x => pyt(x, 5, 'Ustalenia, liczby, pomysły, wszystko, do czego warto wrócić')),
+  const e = sec(title, side, top, [...czesci].map(([t, l]) => h('div', { class: 'karta' }, h('h3', { class: 'czesc' }, t), przed[t], h('div', { class: 'pytania' + (l.length === 3 && !pole[t] ? ' trzy' : '') }, l.map(x => pyt(x, 2, 'Zapisz wniosek…')), pole[t]))),
+    P.REVIEWS[type].filter(x => x[1] === 'note').map(x => pyt(x, 5, 'Ustalenia, liczby, pomysły, wszystko, do czego warto wrócić', ' karta')),
     h('p', { class: 'uwaga' }, 'Zapisuje się automatycznie. ', h('a', { href: '#wnioski' }, 'Zobacz wszystkie wnioski')));
-  e.id = 'przeglad'; return e;
+  e.id = 'przeglad'; return pas(e);
 }
+const pas = e => (e.classList.add('pas'), e); /* szary pas na całą szerokość, jak na stronie głównej */
+const karta = (...k) => h('div', { class: 'karta' }, k);
 const ocenaObszarow = (key, tytul, dop = '', opis = '') => [h('div', { class: 'czesc' }, h('h3', {}, tytul), h('small', {}, '1 słabo, 5 bardzo dobrze')),
   h('div', { class: 'pytania' }, Object.entries(P.AREAS).map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['ratings', k + dop], 5, n + opis))))];
 const bilansCzasu = t => zwijane('czas', 'czas', 'Bilans czasu', false, timeBars(t));
@@ -387,7 +389,7 @@ function weekView() {
     sec('Delegowanie', h('small', {}, 'Komu, co, na jakim poziomie samodzielności'), w.deleg.length > 0 && h('ul', { class: 'deleg' }, w.deleg.map(x => h('li', { class: x.done ? 'zrob' : '' }, check(key, ['deleg', x.id, 'done'], 'Odebrane: ' + (x.name || '')), inp(key, ['deleg', x.id, 'name'], { ph: 'Oczekiwany rezultat', label: 'Oczekiwany rezultat' }), inp(key, ['deleg', x.id, 'who'], { ph: 'Osoba', label: 'Osoba' }), sel(key, ['deleg', x.id, 'level'], lvl, { label: 'Poziom samodzielności' }), inp(key, ['deleg', x.id, 'due'], { type: 'date', label: 'Termin' }), del(key, ['deleg'], x.id, x.name)))),
       add(key, ['deleg'], () => ({ name: '', who: '', level: 'rekomenduj', due: days[4] }), 'Deleguj zadanie')),
     bilansCzasu(t),
-    review('week', 'Podsumowanie tygodnia', h('small', {}, 'Piątek, 30 minut'), h('div', { class: 'pyt wiersz ocena' }, h('span', {}, 'Ocena tygodnia'), rate(key, ['score'], 5, 'Ocena tygodnia')))
+    review('week', 'Podsumowanie tygodnia', h('small', {}, 'Piątek, 30 minut'), karta(h('div', { class: 'pyt wiersz ocena' }, h('span', {}, 'Ocena tygodnia'), rate(key, ['score'], 5, 'Ocena tygodnia'))))
   ];
 }
 
@@ -408,7 +410,7 @@ function monthView() {
     zdanie(key, ['focus'], 'Fokus miesiąca', 'Która jedna zmiana w tym miesiącu będzie miała największy wpływ?'), cascade(2),
     sec('Kalendarz miesiąca', null, h('div', { class: 'kal' }, P.DNI_S.map(x => h('span', { class: 'dz' }, x)), Array.from({ length: P.dow(days[0]) - 1 }, () => h('i')), days.map(s => { const d = getDay(s), hol = P.holiday(s), t = d && d.top[0]; return h('a', { href: hashOf('dzien', s), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny ') + (d && d.closed ? 'zam' : ''), 'aria-label': dateLong(s) + (hol ? ', ' + hol : '') + (d && d.closed ? ', dzień zamknięty' : '') }, h('b', {}, P.date(s).getDate()), hol && h('small', {}, hol), t && t.name && h('span', { class: t.done ? 'zrob' : '' }, t.name)); }))),
     bilansCzasu(st.t),
-    review('month', 'Podsumowanie miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), [h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'najważniejszych rezultatów dnia'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych')), ocenaObszarow(key, 'Ocena obszarów życia')],
+    review('month', 'Podsumowanie miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), [h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'najważniejszych rezultatów dnia'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych')), karta(ocenaObszarow(key, 'Ocena obszarów życia'))],
       { pole: { 'Kolejny miesiąc': h('label', { class: 'pyt' }, h('span', {}, 'Fokus na ' + monthName(P.addMonth(ym, 1))), area(nx, ['focus'], { label: 'Fokus kolejnego miesiąca', ph: 'Która jedna zmiana będzie miała największy wpływ?', rows: 2, class: 'pole' })) } })
   ];
 }
@@ -472,19 +474,19 @@ function yearView() {
     !ma(d) && prev && ma(prev) && btn('Przenieś misję, deklarację i intencje z ' + (y - 1), przenies, 'b glowny'),
     zdanie(key, ['focus'], 'Moja misja', 'Kim jestem i dokąd zmierzam?'),
     h('label', { class: 'pyt mozl' }, h('span', {}, MOZLIWOSCI), area(key, ['mozliwosci'], { ph: 'Dokończ zdanie', label: 'Nowe możliwości', rows: 2, class: 'pole' })),
-    h('section', { class: 'deklaracja' }, h('h2', {}, 'Moja deklaracja'), zdania(key, ['deklaracja'], 'Zdanie deklaracji', 'Jestem…', 'Dodaj zdanie')),
+    h('section', { class: 'deklaracja pas' }, h('h2', {}, 'Moja deklaracja'), zdania(key, ['deklaracja'], 'Zdanie deklaracji', 'Jestem…', 'Dodaj zdanie')),
     sec('Moje intencje', null, h('div', { class: 'obszary' },
-      Object.entries(P.AREAS).map(([a, n]) => h('article', { class: 'misja' }, h('h3', {}, n),
+      Object.entries(P.AREAS).map(([a, n]) => h('article', { class: 'misja' }, h('h3', {}, n), h('div', { class: 'wnetrze' },
         [a, ...Object.keys(misje).filter(k => k !== a && !P.AREAS[k] && P.area(k) === a && misje[k])].map(k => area(key, ['misje', k], { ph: 'Jestem…', label: 'Kim jestem w obszarze: ' + n, single: 1, class: 'tresc' })),
-        zdania(key, ['goals'], 'Intencja: ' + n, 'Co tworzę, mam lub robię', 'Dodaj intencję', { tylko: g => P.area(g.area) === a, item: () => ({ area: a, name: '' }), po: g => g.znak && h('small', {}, 'Poznam to po tym, że ' + g.znak) }))))),
-    sec('Podróże', h('small', {}, 'Zaznacz odwiedzone'), zdania(key, ['podroze'], 'Miejsce', 'Miejsce', 'Dodaj miejsce', { class: 'miejsca', przed: x => check(key, ['podroze', x.id, 'done'], 'Odwiedzone: ' + x.name) })),
+        zdania(key, ['goals'], 'Intencja: ' + n, 'Co tworzę, mam lub robię', 'Dodaj intencję', { tylko: g => P.area(g.area) === a, item: () => ({ area: a, name: '' }), po: g => g.znak && h('small', {}, 'Poznam to po tym, że ' + g.znak) })))))),
+    pas(sec('Podróże', h('small', {}, 'Zaznacz odwiedzone'), zdania(key, ['podroze'], 'Miejsce', 'Miejsce', 'Dodaj miejsce', { class: 'miejsca', przed: x => check(key, ['podroze', x.id, 'done'], 'Odwiedzone: ' + x.name) }))),
     sec('Rutyny', h('a', { href: hashOf('nawyki', V.d) }, 'Zmień w Nawykach'), rut.length ? h('ul', { class: 'rutyny' }, rut.map(x => h('li', {}, x.name))) : h('p', { class: 'pusto' }, 'Rutyny dodasz w Nawykach. Pojawią się tu i na stronie każdego dnia.')),
-    sec('Przywracanie postawy', h('a', { href: hashOf('dzien', today) }, 'Odpowiedz na stronie dnia'), zdania(key, ['postawa'], 'Pytanie', 'Pytanie, które stawia mnie z powrotem na linii', 'Dodaj pytanie')),
-    sec('Czego w tym roku nie robię', h('small', {}, 'Świadome rezygnacje chronią kierunek'), h('ul', { class: 'lista' }, d.stop.map((_, i) => h('li', {}, inp(key, ['stop', i], { ph: ['Projekt, do którego nie wracam', 'Spotkanie lub raport, z którego rezygnuję', 'Decyzja, której nie podejmuję już osobiście'][i], label: 'Rezygnacja ' + (i + 1) }))))),
+    pas(sec('Przywracanie postawy', h('a', { href: hashOf('dzien', today) }, 'Odpowiedz na stronie dnia'), zdania(key, ['postawa'], 'Pytanie', 'Pytanie, które stawia mnie z powrotem na linii', 'Dodaj pytanie', { class: 'pytpost' }))),
+    sec('Czego w tym roku nie robię', h('small', {}, 'Świadome rezygnacje chronią kierunek'), h('ul', { class: 'lista odmowy' }, d.stop.map((_, i) => h('li', {}, inp(key, ['stop', i], { ph: ['Projekt, do którego nie wracam', 'Spotkanie lub raport, z którego rezygnuję', 'Decyzja, której nie podejmuję już osobiście'][i], label: 'Rezygnacja ' + (i + 1) }))))),
     zwijane('bilans', 'bilans', 'Bilans ' + (y - 1) + ' i punkt wyjścia', false,
       h('div', { class: 'pytania' }, P.REVIEWS.before.map(([g, f, q]) => h('label', { class: 'pyt' }, h('span', {}, q), area(key, [g, f], { ph: 'Zapisz wniosek…', label: q, rows: 2, class: 'pole' })))),
       ocenaObszarow(key, 'Obszary życia na początku roku', '0', ', początek')),
-    review('year', 'Podsumowanie roku ' + y, pdf(), [h('div', { class: 'liczby male' }, yearStats(y).liczby.map(x => fig(...x))), ocenaObszarow(key, 'Obszary życia na koniec roku', '1', ', koniec')]),
+    review('year', 'Podsumowanie roku ' + y, pdf(), [h('div', { class: 'liczby male' }, yearStats(y).liczby.map(x => fig(...x))), karta(ocenaObszarow(key, 'Obszary życia na koniec roku', '1', ', koniec'))]),
     sec('Kalendarz roku', h('small', {}, 'Szare pola to weekendy i święta.' + (sat.length ? ' Dzień wolny do odebrania: ' + sat.map(([s, n]) => n + ' (' + dateShort(s) + ')').join(', ') + '.' : '')), h('div', { class: 'rokkal' }, months.map(m => h('div', {}, h('a', { href: '#miesiac-' + m }, h('b', {}, cap(P.MIES[+m.slice(5) - 1])), h('small', {}, P.monthDays(m).filter(P.isWork).length + ' rob.')), h('div', { class: 'mini' }, Array.from({ length: P.dow(m + '-01') - 1 }, () => h('i')), P.monthDays(m).map(s => h('a', { href: hashOf('dzien', s), tabindex: -1, title: dateLong(s) + (P.holiday(s) ? ', ' + P.holiday(s) : ''), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : P.holiday(s) ? 'swieto ' : 'wolny ') + ((getDay(s) || {}).closed ? 'zam' : '') }, P.date(s).getDate())))))))
   ];
 }
