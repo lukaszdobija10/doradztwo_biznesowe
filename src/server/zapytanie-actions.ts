@@ -2,16 +2,10 @@
 
 import { z } from "zod";
 import { wyslijDoMnie } from "@/lib/mail";
-import {
-  brutto,
-  sumaBrutto,
-  sumaNetto,
-  znajdzProdukt,
-  zl,
-  type Produkt,
-} from "@/lib/oferta";
+import { brutto, sumaBrutto, sumaNetto, zl } from "@/lib/oferta";
 import { maBaze } from "@/lib/prisma";
 import { kontakt } from "@/lib/site";
+import { produktyZListy } from "@/server/oferta";
 import { zapiszZamowienie } from "@/server/zamowienia";
 
 type Dane = { imie: string; email: string; wiadomosc: string };
@@ -46,9 +40,7 @@ export async function wyslijZapytanie(
   };
 
   // Nazwy i ceny bierzemy z oferty na serwerze, nie z przeglądarki.
-  const produkty = [...new Set(pole("produkty").split(","))]
-    .map(znajdzProdukt)
-    .filter((p): p is Produkt => Boolean(p));
+  const produkty = await produktyZListy(pole("produkty"));
 
   const wynik = schemat.safeParse(dane);
   const bledy: StanFormularza["bledy"] = {};

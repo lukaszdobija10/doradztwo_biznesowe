@@ -3,9 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { doKoszyka, znajdzProdukt, type Produkt } from "@/lib/oferta";
 import { sposoby } from "@/lib/sklep";
 import { kontakt } from "@/lib/site";
+import { produktyZListy } from "@/server/oferta";
 import {
   adresPlatnosci,
   powiadomONowym,
@@ -74,9 +74,7 @@ export async function zlozZamowienie(
   if (pole("strona")) return blad("Nie udało się złożyć zamówienia.");
 
   // Produkty i ceny bierzemy z oferty na serwerze, nie z przeglądarki.
-  const produkty = [...new Set(pole("produkty").split(","))]
-    .map(znajdzProdukt)
-    .filter((p): p is Produkt => Boolean(p && doKoszyka(p)));
+  const produkty = await produktyZListy(pole("produkty"), true);
   if (produkty.length === 0) return blad("Koszyk jest pusty.");
 
   const wynik = schemat.safeParse({ ...dane, sposob: pole("sposob") });

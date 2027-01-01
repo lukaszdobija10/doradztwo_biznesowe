@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import Status, { RODZAJ } from "@/components/panel/StatusZamowienia";
 import Usun from "@/components/panel/Usun";
-import { Karta, POLE, PRZYCISK, PRZYCISK_OBRYS, Sekcja, Tytul, Wiersz } from "@/components/panel/ui";
+import { Karta, POLE, PRZYCISK, PRZYCISK_OBRYS, Powrot, Sekcja, Tytul, Wiersz } from "@/components/panel/ui";
 import { chwila } from "@/lib/daty";
 import { zlGr } from "@/lib/kwoty";
 import { wymagajUzytkownika } from "@/lib/sesja";
@@ -45,9 +44,7 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
   return (
     <div className="space-y-8">
       <div className="space-y-3">
-        <Link href="/panel/zamowienia" className="text-sm text-muted underline underline-offset-4">
-          Wszystkie zamówienia
-        </Link>
+        <Powrot href="/panel/zamowienia">Wszystkie zamówienia</Powrot>
         <div className="flex flex-wrap items-center gap-4">
           <Tytul>{numer}</Tytul>
           <Status status={z.status} />

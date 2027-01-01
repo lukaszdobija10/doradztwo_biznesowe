@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { przycisk } from "@/components/ui";
-import { doKoszyka, znajdzProdukt } from "@/lib/oferta";
 
 const KLUCZ = "ld-koszyk";
 const ZMIANA = "ld-koszyk-zmiana";
@@ -29,12 +28,8 @@ const Ctx = createContext<KoszykCtx | null>(null);
 function odczytaj(surowe: string | null): string[] {
   try {
     const dane: unknown = JSON.parse(surowe ?? "[]");
-    if (!Array.isArray(dane)) return [];
-    // Produkt mógł zniknąć z oferty od ostatniej wizyty.
-    return dane.filter((s): s is string => {
-      const p = typeof s === "string" ? znajdzProdukt(s) : undefined;
-      return Boolean(p && doKoszyka(p));
-    });
+    // Produkty wycofane ze sklepu usuwa strona koszyka, bo ona zna ofertę.
+    return Array.isArray(dane) ? dane.filter((s): s is string => typeof s === "string") : [];
   } catch {
     return [];
   }

@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
-import { produkty } from "@/lib/oferta";
+import { connection } from "next/server";
 import { ADRES } from "@/lib/site";
+import { oferta } from "@/server/oferta";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
+  const produkty = await oferta();
   return [
     "",
     "/o-mnie",

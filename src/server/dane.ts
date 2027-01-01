@@ -31,3 +31,9 @@ export async function wplatyZeSklepu(od: Date, doDnia: Date) {
   });
   return { suma: _sum.bruttoGr ?? 0, ile: _count };
 }
+
+/** Wszystkie produkty, także ukryte, w kolejności ze sklepu. */
+export const wszystkieProdukty = () =>
+  prisma.produkt.findMany({ orderBy: [{ kolejnosc: "asc" }, { id: "asc" }] });
+
+export const produkt = (id: number) => prisma.produkt.findUnique({ where: { id } });

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const POLE =
@@ -72,5 +73,13 @@ export function Licznik({
       <p className="text-xl font-bold leading-none whitespace-nowrap sm:text-2xl xl:text-[28px]">{wartosc}</p>
       <p className="mt-2 text-sm text-muted">{opis}</p>
     </div>
+  );
+}
+
+export function Powrot({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="block w-fit text-sm text-muted underline underline-offset-4">
+      {children}
+    </Link>
   );
 }

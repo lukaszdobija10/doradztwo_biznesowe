@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { connection } from "next/server";
 import Kontakt from "@/components/Kontakt";
 import Oferta from "@/components/Oferta";
 import ProductCard from "@/components/ProductCard";
@@ -13,12 +14,17 @@ import {
   Wezwanie,
   przycisk,
 } from "@/components/ui";
-import { produkty } from "@/lib/oferta";
 import { kroki, marki, opinie, pytania } from "@/lib/site";
+import { oferta } from "@/server/oferta";
 
 const polowa = Math.ceil(pytania.length / 2);
 
-export default function Start() {
+export default async function Start() {
+  // Zmiana w panelu ma być widoczna od razu.
+  await connection();
+  const produkty = await oferta();
+  const ebooki = produkty.filter((p) => p.kategoria === "ebooki" || p.kategoria === "cyfryzacja");
+
   return (
     <>
       <Hero
@@ -41,24 +47,24 @@ export default function Start() {
       </Link>
 
       <Sekcja id="oferta">
-        <Oferta tytul="Konsultacje i szkolenia" tylko={["doradztwo", "szkolenia"]} />
+        <Oferta produkty={produkty} tytul="Konsultacje i szkolenia" tylko={["doradztwo", "szkolenia"]} />
       </Sekcja>
 
-      <Sekcja tlo="panel">
-        <Naglowek>E-booki i narzędzia</Naglowek>
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {produkty
-            .filter((p) => p.kategoria === "ebooki" || p.kategoria === "cyfryzacja")
-            .map((p) => (
+      {ebooki.length > 0 && (
+        <Sekcja tlo="panel">
+          <Naglowek>E-booki i narzędzia</Naglowek>
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {ebooki.map((p) => (
               <ProductCard key={p.slug} produkt={p} />
             ))}
-        </div>
-        <div>
-          <Link href="/sklep" className={przycisk.obrys}>
-            Pokaż wszystkie produkty
-          </Link>
-        </div>
-      </Sekcja>
+          </div>
+          <div>
+            <Link href="/sklep" className={przycisk.obrys}>
+              Pokaż wszystkie produkty
+            </Link>
+          </div>
+        </Sekcja>
+      )}
 
       <Sekcja tlo="grafit">
         <Naglowek>Doświadczenie z praktyki</Naglowek>

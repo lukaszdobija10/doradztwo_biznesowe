@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import Nav from "@/components/panel/Nav";
 import { signOut } from "@/lib/auth";
 import { wymagajUzytkownika } from "@/lib/sesja";
 
@@ -21,11 +22,14 @@ export default async function PanelLayout({
   return (
     <div className="min-h-screen bg-[#f6f6f4]">
       <header className="bg-ink text-white">
-        <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-4 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-8">
           <Link href="/panel/zamowienia" className="font-bold">
             Łukasz Dobija
           </Link>
-          <div className="flex items-center gap-6">
+          <div className="order-last w-full sm:order-none sm:w-auto">
+            <Nav />
+          </div>
+          <div className="ml-auto flex items-center gap-6">
             <Link href="/" className="flex min-h-11 items-center text-sm text-white/75 hover:text-lime">
               Strona
             </Link>

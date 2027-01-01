@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ContactForm from "@/components/ContactForm";
 import FormularzZamowienia from "@/components/FormularzZamowienia";
 import { useKoszyk } from "@/components/Koszyk";
 import { przycisk } from "@/components/ui";
-import { brutto, sumaBrutto, sumaNetto, znajdzProdukt, zl } from "@/lib/oferta";
+import { brutto, sumaBrutto, sumaNetto, zl, type Produkt } from "@/lib/oferta";
 
 type Sposob = "zapytanie" | "przelew" | "online";
 
@@ -17,14 +17,25 @@ const OPIS: Record<Sposob, { nazwa: string; opis: string }> = {
 };
 
 export default function WidokKoszyka({
+  produkty,
   sposoby,
   regulamin,
 }: {
+  /** Produkty, które można teraz kupić. */
+  produkty: Produkt[];
   sposoby: Sposob[];
   regulamin: string;
 }) {
   const [sposob, setSposob] = useState<Sposob>(sposoby[0]);
-  const { slugi, usun, wyczysc, gotowy } = useKoszyk();
+  const { slugi: zapisane, usun, wyczysc, gotowy } = useKoszyk();
+  const pozycje = zapisane.flatMap((s) => produkty.find((p) => p.slug === s) ?? []);
+  const slugi = pozycje.map((p) => p.slug);
+
+  // Produkt mógł zniknąć ze sklepu od ostatniej wizyty.
+  const wycofany = zapisane.find((s) => !slugi.includes(s));
+  useEffect(() => {
+    if (wycofany && produkty.length > 0) usun(wycofany);
+  }, [wycofany, produkty, usun]);
   // Po wysłaniu koszyk się czyści, ale potwierdzenie ma zostać na ekranie.
   const [wyslane, setWyslane] = useState(false);
 
@@ -40,8 +51,6 @@ export default function WidokKoszyka({
       </div>
     );
   }
-
-  const pozycje = slugi.map((s) => znajdzProdukt(s)!);
 
   return (
     <div className="grid items-start gap-x-16 gap-y-12 lg:grid-cols-2">

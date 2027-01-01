@@ -9,7 +9,7 @@
 // (src/lib/auth.config.ts). Konto powstaje dopiero przy pierwszym udanym
 // logowaniu Google, więc w bazie nie ma pustych rekordów „na zapas".
 
-// W panelu są na razie tylko zamówienia. Tabele pozostałych zakładek (notatki,
+// W panelu są zamówienia i produkty. Tabele pozostałych zakładek (notatki,
 // zadania, cele, finanse itd.) zostały w bazie, ale kod z nich nie korzysta.
 
 generator client {
@@ -175,6 +175,46 @@ model PozycjaZamowienia {
 
   zamowienieId Int
   zamowienie   Zamowienie @relation(fields: [zamowienieId], references: [id], onDelete: Cascade)
+}
+
+// ------------------------------------------------------------------- Produkty
+//
+// Oferta sklepu, edytowana w /panel/produkty. Kategorie i stawki VAT są stałe
+// w kodzie (src/lib/oferta.ts). Listy i treść strony produktu trzymamy jako
+// tekst JSON, bo MySQL i MariaDB różnie zwracają kolumny typu JSON.
+
+model Produkt {
+  id   Int    @id @default(autoincrement())
+  // Część adresu /sklep/…; powstaje z nazwy i potem się nie zmienia.
+  slug String @unique @db.VarChar(100)
+
+  nazwa     String  @db.VarChar(120)
+  kategoria String  @db.VarChar(30)
+  etykieta  String  @db.VarChar(60)
+  opis      String? @db.VarChar(600)
+
+  nettoGr   Int?
+  vat       Int     @default(23)
+  cenaTekst String? @db.VarChar(60)
+
+  // Obniżka, obie kwoty brutto. Uzupełnione razem albo wcale.
+  cenaPrzedGr   Int?
+  najnizsza30Gr Int?
+
+  // koszyk, kontakt albo link
+  akcja         String  @db.VarChar(20)
+  przyciskTekst String? @db.VarChar(40)
+  przyciskAdres String? @db.VarChar(500)
+
+  cechy  String? @db.Text
+  strona String? @db.MediumText
+
+  widoczny  Boolean  @default(true)
+  kolejnosc Int      @default(0)
+  utworzony DateTime @default(now())
+  zmieniony DateTime @default(now()) @updatedAt
+
+  @@index([kolejnosc])
 }
 
 // ------------------------------------------------------------- Obszary życia

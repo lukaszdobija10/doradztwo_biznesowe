@@ -3,16 +3,41 @@
 import { useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import { Naglowek } from "@/components/ui";
-import { kategorie, produkty, type Kategoria } from "@/lib/oferta";
+import { kategorie, type Kategoria, type Produkt } from "@/lib/oferta";
+import { kontakt } from "@/lib/site";
 
 /** Karty oferty z filtrem. Bez `tylko` pokazuje wszystkie kategorie. */
-export default function Oferta({ tylko, tytul }: { tylko?: Kategoria[]; tytul?: string }) {
+export default function Oferta({
+  produkty,
+  tylko,
+  tytul,
+}: {
+  produkty: Produkt[];
+  tylko?: Kategoria[];
+  tytul?: string;
+}) {
   const [wybrana, setWybrana] = useState<Kategoria | null>(null);
 
-  const dostepne = kategorie.filter((k) => !tylko || tylko.includes(k.id));
+  const dostepne = kategorie.filter(
+    (k) => (!tylko || tylko.includes(k.id)) && produkty.some((p) => p.kategoria === k.id),
+  );
   const lista = produkty.filter((p) =>
     wybrana ? p.kategoria === wybrana : dostepne.some((k) => k.id === p.kategoria),
   );
+
+  if (lista.length === 0) {
+    return (
+      <>
+        {tytul && <Naglowek>{tytul}</Naglowek>}
+        <p className="text-lg">
+          Zadzwoń, a opowiem o aktualnej ofercie:{" "}
+          <a href={kontakt.telefonHref} className="font-bold underline">
+            {kontakt.telefon}
+          </a>
+        </p>
+      </>
+    );
+  }
 
   return (
     <>

@@ -29,7 +29,7 @@ Prisma 7 + MySQL/MariaDB · Auth.js v5 (logowanie Google)
 - `src/server/` — akcje serwerowe (zapisy) i odczyty panelu
 - `prisma/schema.prisma` — model danych
 - `src/lib/site.ts` — dane kontaktowe, nawigacja, logotypy, pytania, opinie
-- `src/lib/oferta.ts` — produkty, ceny i treść stron produktów
+- Produkty, ceny i treść stron produktów — w bazie, edycja w `/panel/produkty`; kategorie i stawki VAT w `src/lib/oferta.ts`
 - `src/server/zapytanie-actions.ts` — formularz kontaktowy i koszyk
 
 ## Logowanie Google — co trzeba zrobić raz
@@ -87,4 +87,4 @@ Strona nie pokazuje pustych miejsc: element pojawia się dopiero po uzupełnieni
 | Regulamin i polityka prywatności: projekty do sprawdzenia przez prawnika, potem podstrony i linki w stopce | `dokumenty/`, `src/components/Footer.tsx` |
 | Skrzynka do wysyłki formularza (`SMTP_*`) | `.env` |
 | Przelew i płatności online: wyłączone do czasu regulaminu | `WDROZENIE.md` |
-| Adres firmy w dokumentach, stawka VAT na e-booki (dziś 23%, `VAT_PROCENT` w `src/lib/oferta.ts`) do potwierdzenia z księgowością | `dokumenty/` |
+| Adres firmy w dokumentach, stawka VAT na e-booki (dziś 23%, zmiana przy produkcie w `/panel/produkty`) do potwierdzenia z księgowością | `dokumenty/` |

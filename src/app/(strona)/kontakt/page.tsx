@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Kontakt from "@/components/Kontakt";
 import { Kroki, Naglowek, Sekcja } from "@/components/ui";
-import { znajdzProdukt } from "@/lib/oferta";
+import { znajdzProdukt } from "@/server/oferta";
 
 export const metadata: Metadata = {
   title: "Kontakt",
@@ -21,7 +21,7 @@ export default async function StronaKontakt({
   searchParams: Promise<{ temat?: string | string[] }>;
 }) {
   const { temat } = await searchParams;
-  const produkt = typeof temat === "string" ? znajdzProdukt(temat) : undefined;
+  const produkt = typeof temat === "string" ? await znajdzProdukt(temat) : undefined;
 
   return (
     <>
