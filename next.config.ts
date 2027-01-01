@@ -2,16 +2,19 @@ import type { NextConfig } from "next";
 
 const panel = process.env.PANEL_URL?.replace(/\/$/, "");
 
+/** Ciasteczko logowania Auth.js: pierwsza nazwa działa przez https, druga lokalnie. */
+const SESJA = ["__Secure-authjs.session-token", "authjs.session-token"];
+
 const nextConfig: NextConfig = {
   expireTime: 120,
   async headers() {
     return [
       {
-        // Karty leżą pod /gra2027 (bez ukośnika), a skrypt pod /gra2027/sw.js:
-        // bez tego nagłówka przeglądarka nie pozwoli mu obsłużyć strony.
+        // Karty leżą pod /gra2027 i /zamowienie/…/karty, a skrypt pod /gra2027/sw.js:
+        // bez tego nagłówka przeglądarka nie pozwoli mu obsłużyć tych stron.
         source: "/gra2027/sw.js",
         headers: [
-          { key: "Service-Worker-Allowed", value: "/gra2027" },
+          { key: "Service-Worker-Allowed", value: "/" },
           { key: "Cache-Control", value: "no-cache" },
         ],
       },
@@ -19,6 +22,13 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Właściciel po zalogowaniu dostaje pełne karty zamiast próbki. Dostęp sprawdza panel.
+      ...SESJA.map((key) => ({
+        source: "/gra2027",
+        has: [{ type: "cookie" as const, key }],
+        destination: "/panel/karty",
+        permanent: false,
+      })),
       // Adresy z poprzedniej wersji strony.
       { source: "/crm", destination: "/narzedzia#crm", permanent: false },
       { source: "/tip4me", destination: "/narzedzia#tip4me", permanent: false },

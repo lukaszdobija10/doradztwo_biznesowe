@@ -8,6 +8,7 @@ const ZAKLADKI = [
   ["Produkty", "/panel/produkty"],
   ["Wiadomości", "/panel/wiadomosci"],
   ["Planer", "/planer"],
+  ["Karty", "/panel/karty"],
 ];
 
 export default function Nav() {

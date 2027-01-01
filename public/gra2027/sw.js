@@ -1,7 +1,9 @@
 // Karty działają bez sieci po pierwszym otwarciu. Wersję podaje app.js w adresie.
 const V = new URL(self.location.href).searchParams.get("v");
-const NAZWA = "gra2027-" + V;
-const STRONA = "/gra2027";
+// Jeden skrypt obsługuje próbkę i karty z zamówień; każda strona ma własną pamięć.
+const STRONA = new URL(self.registration.scope).pathname;
+const RODZINA = STRONA === "/gra2027" ? "gra2027-" : `karty:${STRONA}:`;
+const NAZWA = RODZINA + V;
 const PLIKI = [
   STRONA,
   `/gra2027/app.css?v=${V}`,
@@ -24,7 +26,7 @@ self.addEventListener("activate", (e) => {
   // Tylko własne pamięci: pod tą samą domeną działa cała strona.
   e.waitUntil(
     caches.keys()
-      .then((k) => Promise.all(k.filter((n) => n.startsWith("gra2027-") && n !== NAZWA).map((n) => caches.delete(n))))
+      .then((k) => Promise.all(k.filter((n) => n.startsWith(RODZINA) && n !== NAZWA).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });
@@ -34,7 +36,7 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || u.origin !== self.location.origin) return;
   if (u.pathname === STRONA) {
     e.respondWith(fetch(e.request).catch(() => caches.match(STRONA)));
-  } else if (u.pathname.startsWith(STRONA + "/")) {
+  } else if (u.pathname.startsWith("/gra2027/")) {
     e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
   }
 });

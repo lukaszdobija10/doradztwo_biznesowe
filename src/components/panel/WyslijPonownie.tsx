@@ -31,7 +31,7 @@ export default function WyslijPonownie({
           className={`${POLE} flex-1 basis-56`}
         />
         <button type="submit" disabled={trwa} className={`${PRZYCISK_OBRYS} disabled:opacity-60`}>
-          {trwa ? "Wysyłam…" : wyslane ? "Wyślij ponownie" : "Wyślij e-book"}
+          {trwa ? "Wysyłam…" : wyslane ? "Wyślij ponownie" : "Wyślij"}
         </button>
       </div>
       <p role="status" className="text-sm">

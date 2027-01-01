@@ -14,6 +14,8 @@ import {
   Wezwanie,
   przycisk,
 } from "@/components/ui";
+import { SLUG_KART } from "@/lib/karty";
+import { SLUG_PLANERA } from "@/lib/planer";
 import { kroki } from "@/lib/site";
 import { znajdzProdukt } from "@/server/oferta";
 
@@ -61,6 +63,23 @@ export default async function StronaProduktu({ params }: Props) {
               </Link>
             )}
           </div>
+          {produkt.slug === SLUG_PLANERA && (
+            <p className="text-lg">
+              Chcesz najpierw sprawdzić?{" "}
+              <a href="/planer" className="font-bold underline underline-offset-4">
+                Otwórz demo z przykładowymi danymi
+              </a>
+            </p>
+          )}
+          {produkt.slug === SLUG_KART && (
+            // Zwykły odnośnik: karty to osobny dokument, poza układem strony.
+            <p className="text-lg">
+              Chcesz najpierw sprawdzić?{" "}
+              <a href="/gra2027" className="font-bold underline underline-offset-4">
+                Wypróbuj 10 pytań bezpłatnie
+              </a>
+            </p>
+          )}
         </div>
       </section>
 

@@ -4,12 +4,15 @@ import { randomBytes } from "node:crypto";
 
 import type { RodzajZamowienia } from "@/generated/prisma/enums";
 import { chwila } from "@/lib/daty";
+import { SLUG_KART } from "@/lib/karty";
 import { zlGr } from "@/lib/kwoty";
 import { wyslijDoKlienta, wyslijDoMnie } from "@/lib/mail";
-import { brutto, type Produkt } from "@/lib/oferta";
+import { brutto, wyliczenie, type Produkt } from "@/lib/oferta";
+import { SLUG_PLANERA } from "@/lib/planer";
 import { prisma } from "@/lib/prisma";
 import { adresStrony, daneDoPrzelewu, numerZamowienia, regulaminUrl, stripe } from "@/lib/sklep";
-import { zgodaEbook, type Blok } from "@/lib/wiadomosci";
+import { blokiDostepu, blokiPlanera, zgodaEbook, zgodaPlaner, type Blok } from "@/lib/wiadomosci";
+import { linkDoPlanera } from "@/server/klient";
 import { plikiProduktow, trescPliku, type OpisPliku } from "@/server/pliki";
 import { mailDoKlienta } from "@/server/wiadomosci";
 
@@ -143,16 +146,24 @@ export async function powiadomONowym(z: PelneZamowienie) {
 const MAKS_ZALACZNIKI = 15_000_000;
 
 /**
- * Pliki, które klient może dostać: zamówienie jest opłacone, nieanulowane,
- * a klient zgodził się na dostarczenie treści cyfrowej od razu.
+ * Klient może dostać treści cyfrowe, gdy zamówienie jest opłacone, nieanulowane,
+ * a on zgodził się na ich dostarczenie od razu.
  */
+const moznaDostarczyc = (z: PelneZamowienie) => Boolean(z.oplaconeO && z.cyfroweO) && z.status !== "ANULOWANE";
+
+/** Czy z linku tego zamówienia otwiera się pełna wersja kart. */
+export const maKarty = (z: PelneZamowienie) => moznaDostarczyc(z) && z.pozycje.some((p) => p.slug === SLUG_KART);
+
+/** Czy to zamówienie daje dostęp do planera. Klient loguje się adresem z zamówienia. */
+export const maPlaner = (z: PelneZamowienie) => moznaDostarczyc(z) && z.pozycje.some((p) => p.slug === SLUG_PLANERA);
+
 export async function plikiZamowienia(z: PelneZamowienie): Promise<OpisPliku[]> {
-  if (!z.oplaconeO || !z.cyfroweO || z.status === "ANULOWANE") return [];
+  if (!moznaDostarczyc(z)) return [];
   return plikiProduktow(z.pozycje.map((p) => p.slug));
 }
 
 /**
- * Wysyła kupione e-booki. Automat robi to raz: pole `wyslaneO` zajmuje wysyłkę,
+ * Wysyła kupione e-booki oraz dostęp do kart i planera. Automat robi to raz: pole `wyslaneO` zajmuje wysyłkę,
  * więc webhook i strona zamówienia nie wyślą pliku podwójnie, a po błędzie poczty
  * pole wraca do pustego i Stripe spróbuje ponownie. `recznie` wysyła zawsze.
  */
@@ -162,7 +173,11 @@ export async function wyslijEbooki(
 ): Promise<"wyslane" | "wczesniej" | "brak" | "blad"> {
   const z = await prisma.zamowienie.findUnique({ where: { id }, include: { pozycje: true } });
   const pliki = z ? await plikiZamowienia(z) : [];
-  if (!z || pliki.length === 0) return "brak";
+  const karty = z !== null && maKarty(z);
+  const planer = z !== null && maPlaner(z);
+  if (!z || (pliki.length === 0 && !karty && !planer)) return "brak";
+  const dostarczane = new Set([...pliki.map((p) => p.slug), ...(karty ? [SLUG_KART] : []), ...(planer ? [SLUG_PLANERA] : [])]);
+  const wszystko = z.pozycje.every((p) => dostarczane.has(p.slug));
 
   if (!recznie) {
     const { count } = await prisma.zamowienie.updateMany({
@@ -175,18 +190,24 @@ export async function wyslijEbooki(
   let wyslane = false;
   try {
     const lekkie = pliki.reduce((s, p) => s + p.rozmiar, 0) <= MAKS_ZALACZNIKI;
-    const nazwy = z.pozycje.filter((p) => pliki.some((f) => f.slug === p.slug)).map((p) => p.nazwa);
-    const reszta = z.pozycje.length > pliki.length;
+    const nazwy = z.pozycje.filter((p) => dostarczane.has(p.slug)).map((p) => p.nazwa);
+    const tresci = [pliki.length > 0 && "e-book", karty && "dostęp do kart"].filter((t) => t !== false);
     wyslane = await wyslijDoKlienta({
       do: z.email,
       ...(await mailDoKlienta(
-        "ebook",
+        pliki.length ? "ebook" : planer ? "planer-dostep" : "karty-dostep",
         { imie: z.imie, numer: numerZamowienia(id), ebook: nazwy.join(", ") },
         [
-          {
-            typ: "tekst",
-            tresc: lekkie ? "E-book jest w załączniku. Możesz go też pobrać tutaj:" : "E-book pobierzesz tutaj:",
-          },
+          ...(karty ? blokiDostepu(`${adresZamowienia(z)}/karty`) : []),
+          ...(planer ? blokiPlanera(await linkDoPlanera(z.email), adresStrony()) : []),
+          ...(pliki.length
+            ? [
+                {
+                  typ: "tekst" as const,
+                  tresc: lekkie ? "E-book jest w załączniku. Możesz go też pobrać tutaj:" : "E-book pobierzesz tutaj:",
+                },
+              ]
+            : []),
           ...pliki.map(
             (p): Blok => ({
               typ: "przycisk",
@@ -194,9 +215,10 @@ export async function wyslijEbooki(
               href: `${adresZamowienia(z)}/plik/${p.slug}`,
             }),
           ),
-          ...(reszta ? [{ typ: "tekst" as const, tresc: "W sprawie pozostałych pozycji odezwę się osobno." }] : []),
+          ...(!wszystko ? [{ typ: "tekst" as const, tresc: "W sprawie pozostałych pozycji odezwę się osobno." }] : []),
           blokPozycji(z),
-          { typ: "uwaga", tresc: zgodaEbook(chwila(z.cyfroweO!)) },
+          ...(tresci.length ? [{ typ: "uwaga" as const, tresc: zgodaEbook(chwila(z.cyfroweO!), wyliczenie(tresci)) }] : []),
+          ...(planer ? [{ typ: "uwaga" as const, tresc: zgodaPlaner(chwila(z.cyfroweO!)) }] : []),
           ...blokRegulaminu(),
         ],
       )),
@@ -213,8 +235,8 @@ export async function wyslijEbooki(
   }
 
   if (recznie) await prisma.zamowienie.update({ where: { id }, data: { wyslaneO: new Date() } });
-  // Gdy w zamówieniu są tylko e-booki, nic więcej nie trzeba robić.
-  if (pliki.length === new Set(z.pozycje.map((p) => p.slug)).size) {
+  // Gdy w zamówieniu są tylko treści cyfrowe, nic więcej nie trzeba robić.
+  if (wszystko) {
     await prisma.zamowienie.updateMany({
       where: { id, status: "OPLACONE" },
       data: { status: "ZREALIZOWANE", zrealizowaneO: new Date() },
@@ -257,10 +279,10 @@ export async function oznaczOplacone(id: number, platnosc?: string): Promise<boo
       tresc: [
         `Zamówienie ${numer} jest opłacone.`,
         {
-          wyslane: z.status === "ZREALIZOWANE" ? "E-book wysłany automatycznie." : "E-book wysłany automatycznie, reszta do realizacji.",
-          wczesniej: "E-book wysłany automatycznie.",
+          wyslane: z.status === "ZREALIZOWANE" ? "Zakup wysłany automatycznie." : "Część zamówienia wysłana automatycznie, reszta do realizacji.",
+          wczesniej: "Zakup wysłany automatycznie.",
           brak: "Do realizacji: automat nic nie wysłał.",
-          blad: "UWAGA: e-book nie został wysłany. Wyślij go z panelu.",
+          blad: "UWAGA: mail z zakupem nie wyszedł. Wyślij go z panelu.",
         }[wysylka],
         "",
         ...listaPozycji(z),

@@ -32,6 +32,12 @@ export const prywatnosc: Dokument = {
             "art. 6 ust. 1 lit. f: realizacja Twojej prośby",
           ],
           [
+            "Korzystasz z kupionego planera",
+            "adres e-mail, daty logowania i wszystko, co wpisujesz w planerze",
+            "logowanie, zapisywanie i pokazywanie Twoich wpisów na Twoich urządzeniach",
+            "art. 6 ust. 1 lit. b. Jeśli wpisujesz dane szczególne, np. o zdrowiu: [do ustalenia z prawnikiem: art. 9]",
+          ],
+          [
             "Wystawiam fakturę",
             "imię i nazwisko lub nazwa firmy, NIP, adres",
             "obowiązki podatkowe i rachunkowe",
@@ -74,6 +80,7 @@ export const prywatnosc: Dokument = {
       lista: [
         "zapytania i korespondencja, które nie zakończyły się umową: 6 miesięcy od ostatniej wiadomości",
         "zamówienia i dane z umów: do upływu terminu przedawnienia roszczeń",
+        "wpisy w planerze: do czasu, gdy usuniesz je na stronie konta albo poprosisz mnie o usunięcie",
         "dokumenty księgowe: przez okres wymagany przepisami podatkowymi",
         "logi serwera: przez okres ustalony przez dostawcę hostingu",
       ],
@@ -92,7 +99,8 @@ export const prywatnosc: Dokument = {
       lista: [
         "Zawartość koszyka zapisuje się w pamięci Twojej przeglądarki (localStorage, klucz ld-koszyk). Trafia do mnie dopiero, gdy wyślesz zapytanie lub zamówienie. Możesz ją usunąć, opróżniając koszyk lub czyszcząc dane strony.",
         "Strona nie używa narzędzi analitycznych, reklamowych ani plików cookies do śledzenia.",
-        "Pliki cookies logowania dotyczą wyłącznie prywatnego panelu administratora.",
+        "Plik cookie ld-planer utrzymuje logowanie w kupionym planerze, do 180 dni od ostatniego odnowienia. Jest niezbędny do działania usługi. Planer trzyma też w pamięci przeglądarki wpisy, które czekają na zapis.",
+        "Pozostałe pliki cookies logowania dotyczą wyłącznie prywatnego panelu administratora.",
         "Płatność online odbywa się na stronie Stripe, która używa własnych plików cookies.",
       ],
     },

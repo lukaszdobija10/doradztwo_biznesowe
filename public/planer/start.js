@@ -1,7 +1,7 @@
 /* Łączy interfejs planera z /api/planer. */
 (function () {
 'use strict';
-const API = '/api/planer', POWROT = '/logowanie?powrot=' + encodeURIComponent('/planer');
+const API = '/api/planer', KLIENT = 'klient' in document.body.dataset;
 
 async function pytaj(adres, opcje) {
   const o = await fetch(adres, { cache: 'no-store', ...opcje });
@@ -13,8 +13,9 @@ async function pytaj(adres, opcje) {
 
 window.PlanerApp.start({
   user: document.body.dataset.uzytkownik,
-  loginUrl: POWROT,
-  links: [['Panel strony', '/panel/zamowienia']],
+  loginUrl: KLIENT ? '/planer/logowanie' : '/logowanie?powrot=' + encodeURIComponent('/planer'),
+  klient: KLIENT,
+  links: KLIENT ? [['Konto', '/planer/konto']] : [['Panel strony', '/panel/zamowienia']],
   load: rok => pytaj(API + '?rok=' + rok),
   save: (klucz, rev, dane) => pytaj(API, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ klucz, rev, dane }) }),
   exportAll: async () => Object.fromEntries(Object.entries(await pytaj(API + '?rok=wszystkie')).map(([k, v]) => [k, v.data])),

@@ -87,3 +87,6 @@ input[type=date]{min-height:48px;-webkit-appearance:none;appearance:none}
 .krok{margin-top:28px;padding:4px 16px 18px;background:var(--lift);border-left:6px solid var(--gold)}.krok>label{margin-top:16px}
 #poczta{margin-top:16px;padding:4px 16px 14px;background:var(--lift);border-left:6px solid var(--gold)}
 .os{width:100%;min-height:64px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:20px;border-radius:8px;box-shadow:inset 0 0 0 1px #b9bcb9}.os.ma{box-shadow:inset 6px 0 0 var(--gold),inset 0 0 0 1px #b9bcb9}
+/* próbka: zachęta do pełnej wersji */
+.krok h2{margin:14px 0 8px}.krok ul{margin:0 0 16px;padding-left:20px}.krok li{margin:4px 0}.krok li::marker{color:var(--ink)}
+a.go{display:flex;align-items:center;justify-content:center;border-radius:999px;font-weight:700;text-decoration:none}

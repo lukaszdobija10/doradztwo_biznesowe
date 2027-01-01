@@ -6,7 +6,7 @@ import ContactForm from "@/components/ContactForm";
 import FormularzZamowienia from "@/components/FormularzZamowienia";
 import { useKoszyk } from "@/components/Koszyk";
 import { przycisk } from "@/components/ui";
-import { brutto, mozeZaplacic, sumaBrutto, sumaNetto, zl, type Produkt } from "@/lib/oferta";
+import { brutto, coCyfrowe, mozeZaplacic, sumaBrutto, sumaNetto, zgodaCyfrowa, zl, type Produkt } from "@/lib/oferta";
 
 type Sposob = "zapytanie" | "przelew" | "online";
 
@@ -108,8 +108,7 @@ export default function WidokKoszyka({
         {sposoby.length > 1 && zUsluga && !wyslane && (
           <p className="rounded-lg bg-panel p-4">
             W koszyku jest usługa, dlatego wysyłasz zapytanie. Termin i zakres ustalimy osobno.
-            {pozycje.some((p) => p.kategoria === "ebooki") &&
-              " Jeśli chcesz kupić e-book od razu, usuń usługę z koszyka."}
+            {coCyfrowe(pozycje) && ` Jeśli chcesz kupić ${coCyfrowe(pozycje)} od razu, usuń usługę z koszyka.`}
           </p>
         )}
         {sposoby.length > 1 && !zUsluga && !wyslane && (
@@ -152,7 +151,7 @@ export default function WidokKoszyka({
             sposob={sposob}
             produkty={slugi}
             regulamin={regulamin}
-            zEbookiem
+            cyfrowe={zgodaCyfrowa(pozycje)}
             poZlozeniu={wyczysc}
           />
         )}

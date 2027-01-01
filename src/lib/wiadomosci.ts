@@ -8,7 +8,7 @@ import { kontakt } from "@/lib/site";
  * przelewu, odnośniki i potwierdzenie zgody wstawia sklep, więc nie da się ich
  * przypadkiem usunąć. Plik działa też w przeglądarce, na potrzeby podglądu.
  */
-export type Klucz = "zamowienie" | "ebook" | "platnosc" | "karty";
+export type Klucz = "zamowienie" | "ebook" | "platnosc" | "karty-dostep" | "karty" | "planer-dostep" | "planer-logowanie";
 export type Tresc = { temat: string; wstep: string; zakonczenie: string };
 export type Znaczniki = { imie: string; numer: string; ebook?: string };
 
@@ -58,6 +58,17 @@ export const WIADOMOSCI: Record<
       zakonczenie: "E-book wyślę na ten adres e-mail.",
     },
   },
+  "karty-dostep": {
+    nazwa: "Dostęp do kart",
+    kiedy: "Wychodzi po wpłacie za karty do coachingu. Gdy w zamówieniu jest też e-book, link do kart trafia do maila z e-bookiem.",
+    stale: "przycisk otwierający karty, lista produktów z kwotami, potwierdzenie zgody i odnośnik do regulaminu",
+    znaczniki: ["imie", "numer"],
+    domyslna: {
+      temat: "Twoje karty do coachingu",
+      wstep: "Płatność za zamówienie {numer} dotarła. Dziękuję.",
+      zakonczenie: "Ten link jest dla Ciebie. Proszę, nie udostępniaj go dalej.",
+    },
+  },
   karty: {
     nazwa: "Podsumowanie sesji z kart",
     kiedy: "Wychodzi, gdy ktoś po sesji z kartami wyśle sobie podsumowanie.",
@@ -66,6 +77,28 @@ export const WIADOMOSCI: Record<
     domyslna: {
       temat: "Plan działania po sesji",
       wstep: "Oto podsumowanie Twojej sesji z kartami „Za nami, przed nami”. Ten sam plan jest w załączniku PDF.",
+      zakonczenie: "Masz pytania? Odpowiedz na tę wiadomość.",
+    },
+  },
+  "planer-dostep": {
+    nazwa: "Dostęp do planera",
+    kiedy: "Wychodzi po wpłacie za planer. Gdy w zamówieniu jest też e-book, dostęp do planera trafia do maila z e-bookiem.",
+    stale: "przycisk otwierający planer, sposób logowania, lista produktów z kwotami, informacja o odstąpieniu i odnośnik do regulaminu",
+    znaczniki: ["imie", "numer"],
+    domyslna: {
+      temat: "Twój planer jest gotowy",
+      wstep: "Płatność za zamówienie {numer} dotarła. Dziękuję.",
+      zakonczenie: "Masz pytania? Odpowiedz na tę wiadomość.",
+    },
+  },
+  "planer-logowanie": {
+    nazwa: "Logowanie do planera",
+    kiedy: "Wychodzi, gdy klient planera poprosi o link do logowania.",
+    stale: "przycisk logowania i informacja, jak długo działa",
+    znaczniki: [],
+    domyslna: {
+      temat: "Link do Twojego planera",
+      wstep: "Oto link, który otworzy Twój planer.",
       zakonczenie: "Masz pytania? Odpowiedz na tę wiadomość.",
     },
   },
@@ -233,6 +266,17 @@ export function przyklad(klucz: Klucz, strona: string): { znaczniki: Znaczniki; 
         { typ: "uwaga", tresc: zgodaEbook("1 sty 2027, 12:00") },
       ] as Blok[],
       platnosc: [pozycje, status],
+      "karty-dostep": [
+        ...blokiDostepu(strona),
+        { typ: "pozycje", pozycje: [["Karty do coachingu", "121,77 zł"]], razem: "121,77 zł", netto: "99,00 zł" },
+        { typ: "uwaga", tresc: zgodaEbook("1 sty 2027, 12:00", "dostęp do kart") },
+      ] as Blok[],
+      "planer-dostep": [
+        ...blokiPlanera(strona, strona),
+        { typ: "pozycje", pozycje: [["Planer online", "123,00 zł"]], razem: "123,00 zł", netto: "100,00 zł" },
+        { typ: "uwaga", tresc: zgodaPlaner("1 sty 2027, 12:00") },
+      ] as Blok[],
+      "planer-logowanie": blokiLogowania(strona),
       karty: blokiKart([
         {
           nazwa: "",
@@ -262,6 +306,32 @@ export const blokiKart = (osoby: OsobaKart[]): Blok[] => [
   },
 ];
 
-/** Potwierdzenie wymagane przy e-bookach; bez niego klient mógłby odstąpić od umowy. */
-export const zgodaEbook = (kiedy: string) =>
-  `Potwierdzenie zgody z ${kiedy}: e-book dostarczam na Twoje życzenie przed upływem 14 dni, dlatego prawo odstąpienia od umowy już nie przysługuje.`;
+/** Osobisty link do pełnej wersji kart. */
+export const blokiDostepu = (href: string): Blok[] => [
+  { typ: "tekst", tresc: "Karty otwierają się w przeglądarce, w telefonie i na komputerze:" },
+  { typ: "przycisk", tekst: "Otwórz karty", href },
+  { typ: "tekst", tresc: "Zachowaj tę wiadomość. W telefonie możesz dodać karty do ekranu początkowego, wtedy działają też bez internetu." },
+];
+
+/** Pierwsze wejście do planera po zakupie. `strona` to adres, pod którym klient loguje się później. */
+export const blokiPlanera = (href: string, strona: string): Blok[] => [
+  { typ: "tekst", tresc: "Planer otwiera się w przeglądarce, w telefonie i na komputerze:" },
+  { typ: "przycisk", tekst: "Otwórz planer", href },
+  {
+    typ: "tekst",
+    tresc: `Ten przycisk działa raz, przez 7 dni. Później wejdź na ${strona}/planer/logowanie i podaj swój adres e-mail, a wyślę nowy link. Hasła nie ma.`,
+  },
+];
+
+export const blokiLogowania = (href: string): Blok[] => [
+  { typ: "przycisk", tekst: "Otwórz planer", href },
+  { typ: "uwaga", tresc: "Link działa raz, przez godzinę. Jeśli to nie Ty o niego prosisz, pomiń tę wiadomość. Nikt bez niej nie wejdzie do planera." },
+];
+
+/** Planer to usługa cyfrowa: rozpoczęcie przed upływem 14 dni nie odbiera prawa odstąpienia. */
+export const zgodaPlaner = (kiedy: string) =>
+  `Potwierdzenie z ${kiedy}: dostęp do planera uruchamiam na Twoje życzenie przed upływem 14 dni. Jeśli kupujesz jako osoba prywatna, możesz w tym czasie odstąpić od umowy. Wystarczy odpowiedzieć na tę wiadomość.`;
+
+/** Potwierdzenie wymagane przy treściach cyfrowych; bez niego klient mógłby odstąpić od umowy. */
+export const zgodaEbook = (kiedy: string, co = "e-book") =>
+  `Potwierdzenie zgody z ${kiedy}: ${co} dostarczam na Twoje życzenie przed upływem 14 dni, dlatego prawo odstąpienia od umowy już nie przysługuje.`;

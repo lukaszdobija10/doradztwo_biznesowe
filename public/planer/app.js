@@ -342,7 +342,7 @@ function dayView() {
         sec('Check-in', null, h('div', { class: 'pyt' }, h('span', {}, 'Poziom energii'), rate(key, ['energy'], 5, 'Energia')), ask(key, ['checkin', 'decision'], 'Jaką decyzję dziś podejmę?', '', 1)),
         sec('Nawyki', h('a', { href: hashOf('nawyki', s) }, 'Cały miesiąc'), habits.length ? h('ul', { class: 'lista nawyk' }, habits.map(x => h('li', {}, check(key, ['habits', x.id], x.name, { disabled: s > today }), h('label', { for: fid(key, ['habits', x.id]) }, x.name, h('small', {}, x.cue))))) : h('p', { class: 'pusto' }, 'Na ten dzień nie zaplanowano nawyków.')),
         sec('Notatki', null, area(key, ['notes'], { label: 'Notatki', rows: 4, ph: 'Ustalenia, pomysły, numery spraw' })),
-        sec('Zamknięcie dnia', null, ask(key, ['close', 'win'], 'Co obiecałem sobie dziś i dotrzymałem?', '', 1), ask(key, ['close', 'lesson'], 'Co jutro zrobię inaczej?', '', 1),
+        sec('Zamknięcie dnia', null, ask(key, ['close', 'win'], 'Którą obietnicę daną sobie udało mi się dziś spełnić?', '', 1), ask(key, ['close', 'lesson'], 'Co jutro zrobię inaczej?', '', 1),
           s <= today && btn(d.closed ? 'Otwórz dzień ponownie' : 'Zamknij dzień', () => { put(key, ['closed'], d.closed ? undefined : 1); render(); if (d.closed) toast('Dzień zamknięty' + (left.length ? '. Niedokończone: ' + left.length : ''), left.length ? 'Przenieś na jutro' : null, () => moveOn(s, left)); }, d.closed ? 'b' : 'b glowny')))),
     pyt.length > 0 && zwijane('postawa-' + s, 'postawa', 'Przywracanie postawy', Object.values(d.postawa || {}).some(Boolean),
       h('div', { class: 'pytania' }, pyt.map(x => h('label', { class: 'pyt' }, h('span', {}, x.name), area(key, ['postawa', x.id], { ph: 'Odpowiedz szczerze, jednym lub dwoma zdaniami', label: x.name, rows: 2, class: 'pole' })))), h('p', { class: 'uwaga' }, 'Odpowiedzi znajdziesz później we ', h('a', { href: '#wnioski' }, 'Wnioskach'), ', w kartach dni.'))
@@ -587,6 +587,8 @@ function foundView() {
 const filePick = (t, c) => h('label', { class: c }, t, h('input', { type: 'file', accept: '.json,application/json', onchange: e => restore(e.target) }));
 function emptyBox() {
   const p = doc('profile'); if (p.commitments.length || p.habits.length) return null;
+  if (S.adapter.klient) return h('div', { class: 'info start' }, h('p', {}, h('b', {}, 'Planer jest jeszcze pusty. '), 'Zacznij od roku: zapisz misję i intencje. Potem dodaj stałe zobowiązania w Fundamencie i nawyki w Nawykach.'),
+    V.view !== 'rok' && h('div', { class: 'rzad' }, h('a', { class: 'b glowny', href: hashOf('rok', P.today()) }, 'Zacznij od roku')));
   return h('div', { class: 'info start' }, h('p', {}, h('b', {}, 'Planer jest jeszcze pusty. '), 'Wczytaj plik z planem startowym albo dodaj zobowiązania w Fundamencie, a nawyki w Nawykach.'),
     h('div', { class: 'rzad' }, filePick('Wczytaj plan startowy', 'b plik glowny'), V.view !== 'fundament' && h('a', { class: 'b', href: '#fundament' }, 'Otwórz Fundament')));
 }
@@ -600,7 +602,7 @@ async function restore(input) {
     keys.forEach(k => { const d = S.docs[k] || (doc(k), S.docs[k]); d.data = nowa(k, d.data); d.dirty = true; d.seq = (d.seq || 0) + 1; });
     pendWrite(); status('zapis'); render(); await flush(); toast(S.status === 'ok' ? co + '.' : co + '. Zapis na serwerze zostanie ponowiony.');
   };
-  if (up.length && !ks.length) return confirmBox('Dopisać treści z pliku?', 'Plik uzupełni puste pola i dopisze brakujące pozycje. Tego, co już wpisałeś lub zatwierdziłeś, nie zmieni. Niezatwierdzone propozycje znikną z list, które plik uzupełnia, a proponowane nawyki przejdą do zakończonych.', 'Dopisz treści', () => wczytaj(up, (k, d) => P.dopisz(k, d, j.dopisz[k], P.today()), 'Dopisano treści'));
+  if (up.length && !ks.length) return confirmBox('Dopisać treści z pliku?', 'Plik uzupełni puste pola i dopisze brakujące pozycje. Nie zmieni Twoich wpisów ani zatwierdzonych pozycji. Niezatwierdzone propozycje znikną z list, które plik uzupełnia, a proponowane nawyki przejdą do zakończonych.', 'Dopisz treści', () => wczytaj(up, (k, d) => P.dopisz(k, d, j.dopisz[k], P.today()), 'Dopisano treści'));
   if (!ks.length) return toast('Ten plik nie jest kopią planera.');
   confirmBox('Wczytać kopię z ' + (j.data || 'pliku') + '?', 'Kopia zastąpi ' + pl(ks.length, 'kartę', 'karty', 'kart') + ' planera (dni, tygodnie, misje). Karty, których nie ma w kopii, pozostaną bez zmian.', 'Wczytaj kopię', () => wczytaj(ks, k => ({ ...P.make(k), ...j.docs[k] }), 'Wczytano kopię'));
 }

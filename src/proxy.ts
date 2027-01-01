@@ -33,5 +33,12 @@ export default auth((req) => {
 export const config = {
   // Tylko panel, planer i logowanie. Auth.js ustawia cookies przy każdym żądaniu, które
   // przez niego przechodzi, a odwiedzający stronę nie powinni ich dostawać.
-  matcher: ["/panel/:path*", "/planer", "/logowanie"],
+  matcher: [
+    "/panel/:path*",
+    "/logowanie",
+    // Planer bez logowania pokazuje demo. Przez proxy przechodzi tylko ktoś z sesją,
+    // żeby ją odświeżyć, a po wygaśnięciu trafić na logowanie zamiast do demo.
+    { source: "/planer", has: [{ type: "cookie", key: "__Secure-authjs.session-token" }] },
+    { source: "/planer", has: [{ type: "cookie", key: "authjs.session-token" }] },
+  ],
 };

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { maBaze } from "@/lib/prisma";
-import { pobierzUzytkownika } from "@/lib/sesja";
+import { ktoWPlanerze } from "@/server/klient";
 import { kartyPlanera, rokKarty, zapiszKarte } from "@/server/planer";
 
 // Proxy celowo nie obejmuje tego adresu: odesłałoby wygasłą sesję na stronę
@@ -19,7 +19,7 @@ const Zapis = z.object({
 const odpowiedz = (tresc: unknown, status = 200) =>
   Response.json(tresc, { status, headers: { "Cache-Control": "private, no-store" } });
 
-const uzytkownik = async () => (maBaze() ? pobierzUzytkownika() : null);
+const uzytkownik = async () => (maBaze() ? ktoWPlanerze() : null);
 
 export async function GET(request: NextRequest) {
   const kto = await uzytkownik();

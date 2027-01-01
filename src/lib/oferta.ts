@@ -4,6 +4,8 @@ export const kategorie = [
   { id: "doradztwo", nazwa: "Doradztwo" },
   { id: "szkolenia", nazwa: "Szkolenia" },
   { id: "ebooki", nazwa: "E-booki" },
+  { id: "karty", nazwa: "Karty" },
+  { id: "planer", nazwa: "Planer" },
   { id: "cyfryzacja", nazwa: "Cyfryzacja" },
 ] as const;
 
@@ -68,8 +70,41 @@ export const zl = (v: number) =>
   })} zł`;
 
 /**
- * Płatność w koszyku jest tylko dla e-booków. Usługi klient zamawia zapytaniem,
+ * Płatność w koszyku jest tylko dla e-booków, kart i planera. Usługi klient zamawia zapytaniem,
  * bo termin i zakres ustalamy osobno, a konsument może od nich odstąpić.
  */
 export const mozeZaplacic = (lista: Pick<Produkt, "kategoria">[]) =>
-  lista.every((p) => p.kategoria === "ebooki");
+  lista.every((p) => p.kategoria in CYFROWE);
+
+const CYFROWE: Partial<Record<Kategoria, string>> = {
+  ebooki: "e-book",
+  karty: "dostęp do kart",
+  planer: "dostęp do planera",
+};
+
+/** „a”, „a i b”, „a, b i c”. */
+export const wyliczenie = (l: string[]) => [l.slice(0, -1).join(", "), ...l.slice(-1)].filter(Boolean).join(" i ");
+
+const nazwyCyfrowych = (lista: Pick<Produkt, "kategoria">[], id = Object.keys(CYFROWE) as Kategoria[]) =>
+  id.filter((k) => lista.some((p) => p.kategoria === k)).map((k) => CYFROWE[k]!);
+
+/** Co z koszyka dostarczamy od razu. Pusty tekst = nic. */
+export const coCyfrowe = (lista: Pick<Produkt, "kategoria">[]) => wyliczenie(nazwyCyfrowych(lista));
+
+/**
+ * Zgoda przy zakupie. E-book i karty to treści cyfrowe, po dostarczeniu nie ma
+ * odstąpienia. Planer przechowuje dane klienta, czyli jest usługą cyfrową, a od
+ * niej konsument może odstąpić w ciągu 14 dni, więc zgoda tego nie wyłącza.
+ */
+export function zgodaCyfrowa(lista: Pick<Produkt, "kategoria">[]) {
+  const tresci = nazwyCyfrowych(lista, ["ebooki", "karty"]);
+  const co = wyliczenie(tresci);
+  return [
+    co &&
+      `Chcę ${co.includes("dostęp") ? "otrzymać" : "dostać"} ${co} przed upływem 14 dni i wiem, że po ${tresci.length > 1 ? "ich" : "jego"} dostarczeniu tracę prawo odstąpienia od umowy.`,
+    lista.some((p) => p.kategoria === "planer") &&
+      "Chcę otrzymać dostęp do planera od razu, przed upływem 14 dni na odstąpienie od umowy.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}

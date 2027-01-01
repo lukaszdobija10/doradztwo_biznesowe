@@ -23,7 +23,7 @@ export default async function Start() {
   // Zmiana w panelu ma być widoczna od razu.
   await connection();
   const produkty = await oferta();
-  const ebooki = produkty.filter((p) => p.kategoria === "ebooki" || p.kategoria === "cyfryzacja");
+  const ebooki = produkty.filter((p) => ["ebooki", "karty", "planer", "cyfryzacja"].includes(p.kategoria));
 
   return (
     <>

@@ -6,7 +6,7 @@ import { maBaze } from "@/lib/prisma";
 import { daneDoPrzelewu, numerZamowienia } from "@/lib/sklep";
 import { kontakt } from "@/lib/site";
 import { zaplac } from "@/server/zamowienie-actions";
-import { plikiZamowienia, sprawdzPlatnosc, zamowieniePoTokenie } from "@/server/zamowienia";
+import { maKarty, maPlaner, plikiZamowienia, sprawdzPlatnosc, zamowieniePoTokenie } from "@/server/zamowienia";
 
 export const metadata: Metadata = {
   title: "Zamówienie",
@@ -30,6 +30,7 @@ export default async function StronaZamowienia({
   if (await sprawdzPlatnosc(z)) z = (await zamowieniePoTokenie(token))!;
 
   const pliki = await plikiZamowienia(z);
+  const karty = maKarty(z);
   const czeka = z.status === "OCZEKUJE";
   const przelew = daneDoPrzelewu(z.id);
   const opis = {
@@ -91,6 +92,31 @@ export default async function StronaZamowienia({
                 </button>
                 <p className="text-muted">Jeśli już płacisz, odśwież stronę za chwilę.</p>
               </form>
+            )}
+            {karty && (
+              <>
+                <a href={`/zamowienie/${token}/karty`} className={przycisk.limonka}>
+                  Otwórz karty
+                </a>
+                {z.wyslaneO && pliki.length === 0 && (
+                  <p>
+                    Ten link wysłałem też na adres <strong className="break-words">{z.email}</strong>. Jeśli go
+                    nie widzisz, sprawdź folder ze spamem.
+                  </p>
+                )}
+              </>
+            )}
+            {maPlaner(z) && (
+              // Bez linku, który od razu loguje: adres w zamówieniu mógł wpisać ktoś obcy.
+              <div className="flex flex-col items-start gap-4">
+                <p>
+                  Link do planera wysyłam na adres <strong className="break-words">{z.email}</strong>. Jeśli go
+                  nie widzisz, sprawdź folder ze spamem albo poproś o nowy.
+                </p>
+                <a href="/planer/logowanie" className={przycisk.limonka}>
+                  Zaloguj się do planera
+                </a>
+              </div>
             )}
             {pliki.map((p) => (
               <a key={p.slug} href={`/zamowienie/${token}/plik/${p.slug}`} download className={przycisk.limonka}>

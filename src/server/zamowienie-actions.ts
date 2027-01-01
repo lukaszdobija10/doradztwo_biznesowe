@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { sposoby } from "@/lib/sklep";
-import { mozeZaplacic } from "@/lib/oferta";
+import { coCyfrowe, mozeZaplacic } from "@/lib/oferta";
 import { kontakt } from "@/lib/site";
 import { produktyZListy } from "@/server/oferta";
 import {
@@ -82,14 +82,14 @@ export async function zlozZamowienie(
   if (produkty.length === 0) return blad("Koszyk jest pusty.");
 
   if (!mozeZaplacic(produkty)) {
-    return blad("Od razu kupisz tylko e-booki. W sprawie usług wyślij zapytanie.");
+    return blad("Od razu kupisz tylko e-booki, karty i planer. W sprawie usług wyślij zapytanie.");
   }
 
   const wynik = schemat.safeParse({ ...dane, sposob: pole("sposob"), kupujacy: pole("kupujacy") });
   const bledy: StanZamowienia["bledy"] = {};
   if (!wynik.success) for (const b of wynik.error.issues) bledy[b.path[0] as Pole] ??= b.message;
-  if (produkty.some((p) => p.kategoria === "ebooki") && dane.cyfrowe !== "tak") {
-    bledy.cyfrowe = "Bez tej zgody nie mogę wysłać e-booka od razu.";
+  if (coCyfrowe(produkty) && dane.cyfrowe !== "tak") {
+    bledy.cyfrowe = "Bez tej zgody nie mogę dostarczyć zakupu od razu.";
   }
   if (!wynik.success || bledy.cyfrowe) return blad("Sprawdź zaznaczone pola.", bledy);
 

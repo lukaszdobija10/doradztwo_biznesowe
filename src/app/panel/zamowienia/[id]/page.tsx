@@ -10,7 +10,7 @@ import { zlGr } from "@/lib/kwoty";
 import { wymagajUzytkownika } from "@/lib/sesja";
 import { numerZamowienia } from "@/lib/sklep";
 import { zamowienie } from "@/server/dane";
-import { plikiZamowienia } from "@/server/zamowienia";
+import { maKarty, maPlaner, plikiZamowienia } from "@/server/zamowienia";
 import {
   potwierdzWplate,
   usunZamowienie,
@@ -43,7 +43,7 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
     ["Opłacone", z.oplaconeO && chwila(z.oplaconeO)],
     ["Zrealizowane", z.zrealizowaneO && chwila(z.zrealizowaneO)],
     ["Regulamin zaakceptowany", z.regulaminO && chwila(z.regulaminO)],
-    ["Zgoda na e-book przed 14 dniami", z.cyfroweO && chwila(z.cyfroweO)],
+    ["Zgoda na dostarczenie przed 14 dniami", z.cyfroweO && chwila(z.cyfroweO)],
     ["Płatność Stripe", z.stripePlatnosc],
   ];
 
@@ -125,8 +125,8 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
               </p>
             </Sekcja>
           )}
-          {pliki.length > 0 && (
-            <Sekcja tytul="E-book">
+          {(pliki.length > 0 || maKarty(z) || maPlaner(z)) && (
+            <Sekcja tytul={[pliki.length > 0 && "E-book", maKarty(z) && "Karty", maPlaner(z) && "Planer"].filter(Boolean).join(", ")}>
               <WyslijPonownie
                 akcja={wyslijPonownie.bind(null, z.id)}
                 email={z.email}

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Naglowek, Pas, Sekcja, Wezwanie, przycisk } from "@/components/ui";
+import { SLUG_KART } from "@/lib/karty";
 import { CRM_URL, TIP4ME_URL } from "@/lib/site";
 
 const opis =
-  "CRM dla mikroprzedsiębiorców, TIP4ME do napiwków online i bezpłatne karty do coachingu. Rozwijam je obok doradztwa.";
+  "CRM dla mikroprzedsiębiorców, TIP4ME do napiwków online, karty do coachingu i planer. Rozwijam je obok doradztwa.";
 
-export const metadata: Metadata = { title: "Narzędzia: CRM, TIP4ME i karty do coachingu", description: opis };
+export const metadata: Metadata = { title: "Narzędzia: CRM, TIP4ME, karty do coachingu i planer", description: opis };
 
 const funkcjeCrm = [
   {
@@ -45,6 +46,12 @@ const trybyKart = [
   { tytul: "Praca własna", opis: "Odpowiadasz sobie, najlepiej pisemnie. Nikt inny nie bierze udziału." },
   { tytul: "Sesja 1:1", opis: "Prowadzisz rozmowę i notujesz, druga osoba odpowiada." },
   { tytul: "Grupa", opis: "Telefon krąży, karty wskazują osobę, reszta słucha i może dopytać." },
+];
+
+const czesciPlanera = [
+  { tytul: "Kierunek", opis: "Misja roku i priorytety kwartału są widoczne przy każdym dniu i tygodniu." },
+  { tytul: "Codzienność", opis: "Najważniejszy rezultat dnia, zadania, plan godzinowy i nawyki." },
+  { tytul: "Wnioski", opis: "Podsumowania tygodnia, miesiąca, kwartału i roku zbierają się w jednym miejscu." },
 ];
 
 export default function Narzedzia() {
@@ -103,20 +110,47 @@ export default function Narzedzia() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <Naglowek>Karty do coachingu i autocoachingu</Naglowek>
           {/* Zwykły odnośnik: karty to osobny dokument, poza układem strony. */}
-          <a href="/gra2027" className={przycisk.obrys}>
-            Otwórz karty
-          </a>
+          <div className="flex flex-wrap gap-3">
+            <a href="/gra2027" className={przycisk.obrys}>
+              Wypróbuj bezpłatnie
+            </a>
+            <a href={`/sklep/${SLUG_KART}`} className={przycisk.limonka}>
+              Zobacz pełną wersję
+            </a>
+          </div>
         </div>
         <p className="max-w-[720px] text-lg">
           „Za nami, przed nami” to 60 pytań w 6 kategoriach. Na końcu zapisujesz plan z następnym
-          krokiem. Bezpłatnie i bez logowania, a odpowiedzi zostają w Twojej
-          przeglądarce. Podsumowanie pobierzesz w PDF albo wyślesz sobie e-mailem.
+          krokiem. Próbka z 10 pytaniami jest bezpłatna, a odpowiedzi zostają w Twojej
+          przeglądarce. W pełnej wersji podsumowanie pobierzesz w PDF albo wyślesz sobie e-mailem.
         </p>
         <ul className="grid gap-6 md:grid-cols-3">
           {trybyKart.map((t) => (
             <li key={t.tytul} className="flex flex-col gap-3 rounded-lg border border-line p-6">
               <h3 className="text-xl font-bold">{t.tytul}</h3>
               <p className="text-muted">{t.opis}</p>
+            </li>
+          ))}
+        </ul>
+      </Sekcja>
+
+      <Sekcja id="planer" tlo="panel">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Naglowek>Planer: od misji roku do planu dnia</Naglowek>
+          {/* Zwykły odnośnik: planer to osobny dokument, poza układem strony. */}
+          <a href="/planer" className={przycisk.obrys}>
+            Otwórz demo
+          </a>
+        </div>
+        <p className="max-w-[720px] text-lg">
+          Zapisujesz, dokąd zmierzasz, a planer pilnuje, żeby było to widać w kalendarzu. Demo działa bez
+          logowania, na przykładowych danych.
+        </p>
+        <ul className="grid gap-6 md:grid-cols-3">
+          {czesciPlanera.map((c) => (
+            <li key={c.tytul} className="flex flex-col gap-3 rounded-lg border border-line bg-white p-6">
+              <h3 className="text-xl font-bold">{c.tytul}</h3>
+              <p className="text-muted">{c.opis}</p>
             </li>
           ))}
         </ul>

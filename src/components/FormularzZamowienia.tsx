@@ -12,13 +12,14 @@ export default function FormularzZamowienia({
   sposob,
   produkty,
   regulamin,
-  zEbookiem,
+  cyfrowe,
   poZlozeniu,
 }: {
   sposob: "przelew" | "online";
   produkty: string[];
   regulamin: string;
-  zEbookiem: boolean;
+  /** Treść zgody na dostarczenie od razu. Pusty tekst = bez tej zgody. */
+  cyfrowe: string;
   poZlozeniu: () => void;
 }) {
   const [stan, akcja, trwa] = useActionState(zlozZamowienie, POCZATEK);
@@ -160,11 +161,7 @@ export default function FormularzZamowienia({
           .
         </>,
       )}
-      {zEbookiem &&
-        zgoda(
-          "cyfrowe",
-          "Chcę dostać e-book przed upływem 14 dni i wiem, że po jego dostarczeniu tracę prawo odstąpienia od umowy.",
-        )}
+      {cyfrowe && zgoda("cyfrowe", cyfrowe)}
 
       {stan.komunikat && (
         <p role="alert" className={BLAD}>

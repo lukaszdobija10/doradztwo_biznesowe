@@ -44,6 +44,25 @@ model Uzytkownik {
   listaDomowa PozycjaDomowa[]
 
   planer KartaPlanera[]
+  klucze KluczKlienta[]
+}
+
+enum RodzajKlucza {
+  LINK
+  SESJA
+}
+
+/// Logowanie klientów planera. Przechowujemy tylko skrót SHA-256 klucza.
+model KluczKlienta {
+  skrot        String       @id @db.Char(64)
+  uzytkownikId String
+  uzytkownik   Uzytkownik   @relation(fields: [uzytkownikId], references: [id], onDelete: Cascade)
+  rodzaj       RodzajKlucza
+  wygasa       DateTime
+  utworzony    DateTime     @default(now())
+
+  @@index([uzytkownikId, rodzaj, utworzony])
+  @@index([wygasa])
 }
 
 model Notatka {
