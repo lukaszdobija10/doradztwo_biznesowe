@@ -66,3 +66,6 @@ Faktur sklep nie wystawia. Dane do faktury są w zamówieniu i w e-mailu do Cieb
 
 Zamówienia i panel są w bazie MySQL. Sprawdź w hPanelu, czy kopie zapasowe
 obejmują bazy danych. W bazie są też pliki e-booków.
+
+Planer ma też własną kopię: Fundament → „Pobierz kopię” zapisuje wszystkie lata do
+jednego pliku JSON, „Wczytaj kopię” go przywraca.

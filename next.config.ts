@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
       })),
       // Panel na osobnym serwerze: tutaj nie ma ani bazy, ani logowania.
       ...(panel
-        ? ["/panel", "/panel/:sciezka*", "/logowanie", "/api/auth/:sciezka*"].map((source) => ({
+        ? ["/panel", "/panel/:sciezka*", "/planer", "/logowanie", "/api/auth/:sciezka*"].map((source) => ({
             source,
             destination: `${panel}/panel`,
             permanent: false,

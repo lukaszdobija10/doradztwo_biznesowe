@@ -42,6 +42,8 @@ model Uzytkownik {
   treningi    Trening[]
   wazneDaty   WaznaData[]
   listaDomowa PozycjaDomowa[]
+
+  planer KartaPlanera[]
 }
 
 model Notatka {
@@ -394,4 +396,20 @@ model Wiadomosc {
   wstep       String   @db.Text
   zakonczenie String   @db.Text
   zmieniona   DateTime @default(now()) @updatedAt
+}
+
+/// Jedna karta planera: `profile`, `year-2027`, `week-2027-W01`, `day-2027-01-04` itd.
+/// `dane` to JSON zapisany jako tekst, bo typ JSON działa inaczej w MySQL i MariaDB.
+/// `rev` rośnie przy każdym zapisie i wykrywa zmiany z drugiego urządzenia.
+model KartaPlanera {
+  wlascicielId String
+  wlasciciel   Uzytkownik @relation(fields: [wlascicielId], references: [id], onDelete: Cascade)
+  klucz        String     @db.VarChar(20)
+  rok          Int
+  rev          Int        @default(1)
+  dane         String     @db.MediumText
+  zmieniona    DateTime   @default(now()) @updatedAt
+
+  @@id([wlascicielId, klucz])
+  @@index([wlascicielId, rok])
 }

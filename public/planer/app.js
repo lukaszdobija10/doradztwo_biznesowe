@@ -1,0 +1,483 @@
+/* Planer: interfejs. Dane zapisuje adapter przekazany do PlanerApp.start(adapter). */
+(function () {
+'use strict';
+const P = window.Planer, $ = s => document.querySelector(s);
+
+/* ---------- Elementy ---------- */
+function h(tag, a, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in a || {}) {
+    const v = a[k];
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v;
+    else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat(9).forEach(c => { if (c !== null && c !== undefined && c !== false) e.append(c); });
+  return e;
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const pl = (n, a, b, c) => n + ' ' + (n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+const hrs = m => P.fmt(m / 60) + ' h';
+const pct = x => x === null ? '–' : Math.round(x * 100) + '%';
+const dateLong = s => { const d = P.date(s); return d.getDate() + ' ' + P.MIES_D[d.getMonth()] + ' ' + d.getFullYear(); };
+const dateShort = s => { const d = P.date(s); return d.getDate() + ' ' + P.MIES_S[d.getMonth()]; };
+const monthName = ym => P.MIES[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+
+/* ---------- Dane i zapis ---------- */
+const S = { docs: {}, years: {}, adapter: null, timer: 0, status: 'ok' };
+const PEND = () => 'ld-planer-czeka-' + (S.adapter.user || '');
+function pendWrite() {
+  const o = {}; let n = 0;
+  for (const k in S.docs) if (S.docs[k].dirty) { o[k] = { data: S.docs[k].data, base: S.docs[k].base, rev: S.docs[k].rev }; n++; }
+  try { n ? localStorage.setItem(PEND(), JSON.stringify(o)) : localStorage.removeItem(PEND()); } catch (e) {}
+}
+function pendRead() { try { return JSON.parse(localStorage.getItem(PEND())) || {}; } catch (e) { return {}; } }
+function doc(key) {
+  if (!S.docs[key]) S.docs[key] = { data: P.make(key), base: P.make(key), rev: 0, dirty: false };
+  return S.docs[key].data;
+}
+const peek = key => S.docs[key] ? S.docs[key].data : null;
+const getDay = s => peek('day-' + s);
+function touch(key) { doc(key); S.docs[key].dirty = true; S.docs[key].seq = (S.docs[key].seq || 0) + 1; pendWrite(); status('zapis'); clearTimeout(S.timer); S.timer = setTimeout(flush, 900); }
+async function flush() {
+  clearTimeout(S.timer);
+  if (S.saving) return S.saving;
+  S.saving = (async () => {
+    let fail = null, merged = false;
+    for (const key of Object.keys(S.docs)) {
+      const d = S.docs[key];
+      for (let i = 0; d.dirty && i < 4; i++) {
+        const seq = d.seq, sent = P.clone(d.data);
+        try {
+          const r = await S.adapter.save(key, d.rev, sent);
+          if (r.conflict) { d.data = P.merge(d.base, d.data, r.data); d.base = P.clone(r.data); d.rev = r.rev; merged = true; continue; }
+          d.rev = r.rev; d.base = sent; if (d.seq === seq) d.dirty = false;
+        } catch (e) { fail = e; break; }
+      }
+    }
+    pendWrite();
+    status(fail ? (fail.code === 'login' ? 'login' : 'blad') : Object.values(S.docs).some(d => d.dirty) ? 'zapis' : 'ok');
+    if (fail) S.timer = setTimeout(flush, 15000);
+    if (merged) renderSoon();
+  })();
+  await S.saving; S.saving = null;
+  if (S.status === 'zapis') S.timer = setTimeout(flush, 300);
+}
+async function loadYear(y, force) {
+  if (S.years[y] && !force) return;
+  const got = await S.adapter.load(y), wait = pendRead();
+  for (const key in got) {
+    const cur = S.docs[key]; if (cur && cur.dirty) continue;
+    S.docs[key] = { data: got[key].data, base: P.clone(got[key].data), rev: got[key].rev, dirty: false, seq: 0 };
+  }
+  for (const key in wait) if (P.keyYear(key) === y && !(S.docs[key] && S.docs[key].dirty)) S.docs[key] = { ...wait[key], dirty: true, seq: 1 };
+  S.years[y] = true;
+  if (Object.keys(wait).some(k => P.keyYear(k) === y)) { clearTimeout(S.timer); S.timer = setTimeout(flush, 500); }
+}
+const STAT = { ok: 'Zapisano', zapis: 'Zapisuję…', blad: 'Brak połączenia. Wpisy czekają w tej przeglądarce.', login: 'Sesja wygasła.' };
+function status(s) {
+  S.status = s; const e = $('#stan'); if (!e) return;
+  e.replaceChildren(STAT[s], s === 'login' ? h('a', { href: S.adapter.loginUrl, target: '_blank', rel: 'noopener' }, ' Zaloguj się w nowej karcie') : '');
+  e.className = 'stan ' + s; clearTimeout(status.t); e.hidden = false; if (s === 'ok') status.t = setTimeout(() => e.hidden = true, 1600);
+}
+
+/* ---------- Pola powiązane z danymi ---------- */
+const at = (o, path) => path.reduce((x, k) => x === undefined || x === null ? undefined : Array.isArray(x) && typeof k === 'string' ? x.find(i => i.id === k) : x[k], o);
+function put(key, path, val) {
+  let o = doc(key);
+  path.slice(0, -1).forEach(k => {
+    const n = Array.isArray(o) && typeof k === 'string' ? o.find(i => i.id === k) : o[k];
+    o = n === undefined ? (o[k] = {}) : n;
+  });
+  const k = path[path.length - 1];
+  if (val === '' || val === undefined) { if (Array.isArray(o) || typeof o[k] === 'string') o[k] = ''; else delete o[k]; } else o[k] = val;
+  if (o.prop && k !== 'done') delete o.prop;
+  if (o.moved && k === 'name') delete o.moved;
+  touch(key);
+}
+const fid = (key, path) => 'f-' + key + '-' + path.join('-');
+function base(key, path, o) { return { id: fid(key, path), 'aria-label': o.label, placeholder: o.ph || null, autocomplete: 'off' }; }
+function inp(key, path, o = {}) {
+  const num = o.num, e = h('input', { ...base(key, path, o), type: o.type || 'text', inputmode: num ? 'decimal' : null, class: (o.class || '') + (num ? ' num' : ''), value: at(doc(key), path) ?? '', maxlength: 2000,
+    oninput: () => { put(key, path, e.value); o.live && o.live(e.value); }, onchange: () => (num || o.re) && renderSoon(),
+    onkeydown: ev => { if (ev.key === 'Enter' && o.enter) { ev.preventDefault(); o.enter(); } } });
+  return e;
+}
+function area(key, path, o = {}) {
+  const fit = () => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; };
+  const e = h('textarea', { ...base(key, path, o), rows: o.rows || 1, class: o.class, oninput: () => { put(key, path, e.value); fit(); o.live && o.live(e.value); }, onkeydown: ev => { if (o.single && ev.key === 'Enter') ev.preventDefault(); } });
+  e.value = at(doc(key), path) ?? ''; fits.push(fit); return e;
+}
+let fits = [];
+function check(key, path, label, o = {}) {
+  const e = h('input', { type: 'checkbox', class: 'ptak', id: fid(key, path), 'aria-label': label, disabled: o.disabled, onchange: () => { put(key, path, e.checked ? 1 : undefined); o.after && o.after(); renderSoon(); } });
+  e.checked = !!at(doc(key), path); return e;
+}
+function sel(key, path, opts, o = {}) {
+  const e = h('select', { ...base(key, path, o), class: o.class, onchange: () => { put(key, path, o.num ? +e.value : e.value); renderSoon(); } },
+    o.empty !== undefined && h('option', { value: '' }, o.empty), Object.entries(opts).map(([v, t]) => h('option', { value: v }, t)));
+  const v = at(doc(key), path); e.value = v ?? ''; if (e.selectedIndex < 0) e.selectedIndex = 0; return e;
+}
+function rate(key, path, max, label) {
+  const v = at(doc(key), path);
+  return h('div', { class: 'skala', role: 'group', 'aria-label': label }, Array.from({ length: max }, (_, i) => h('button', { type: 'button', id: fid(key, path) + i, 'aria-pressed': String(v === i + 1), 'aria-label': label + ': ' + (i + 1) + ' z ' + max, onclick: () => { put(key, path, v === i + 1 ? undefined : i + 1); renderSoon(); } }, i + 1)));
+}
+function ask(key, path, label, ph, rows = 2) { return h('label', { class: 'pyt' }, h('span', {}, label), area(key, path, { ph, label, rows })); }
+function btn(t, fn, cls, label) { return h('button', { type: 'button', class: cls || 'b', onclick: fn, 'aria-label': label }, t); }
+function add(key, path, item, label) {
+  return btn(label, () => { const it = { id: P.id(), ...item() }, p = at(doc(key), path); p.push(it); touch(key); render(); const f = document.getElementById(fid(key, [...path, it.id, 'name'])); f && f.focus(); }, 'b cichy');
+}
+function del(key, path, id, name) {
+  return h('button', { type: 'button', class: 'usun', 'aria-label': 'Usuń: ' + (name || 'pusty wpis'), title: 'Usuń', onclick: () => {
+    const a = at(doc(key), path), i = a.findIndex(x => x.id === id), was = a[i]; a.splice(i, 1); touch(key); render();
+    toast('Usunięto' + (was.name ? ': ' + was.name : ' wpis'), 'Cofnij', () => { at(doc(key), path).splice(i, 0, was); touch(key); render(); });
+  } }, '×');
+}
+function prop(key, obj) { return obj.prop ? h('span', { class: 'prop' }, 'Propozycja', btn('Zatwierdź', () => { delete obj.prop; touch(key); render(); }, 'link', 'Zatwierdź: ' + obj.name)) : null; }
+function toast(t, act, fn) {
+  const e = $('#toast'); clearTimeout(toast.t);
+  e.replaceChildren(h('span', {}, t), act ? btn(act, () => { e.hidden = true; fn(); }, 'link') : ''); e.hidden = false;
+  toast.t = setTimeout(() => e.hidden = true, 7000);
+}
+function confirmBox(title, text, yes, fn) {
+  const d = h('dialog', { class: 'okno' }, h('h2', {}, title), h('p', {}, text), h('div', { class: 'rzad' }, btn(yes, () => { d.close(); fn(); }, 'b glowny'), btn('Anuluj', () => d.close(), 'b')));
+  d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+}
+const meter = (v, label) => h('div', { class: 'miara', role: 'img', 'aria-label': (label ? label + ': ' : '') + pct(v) }, h('i', { style: 'width:' + Math.round((v || 0) * 100) + '%' }));
+const sec = (title, side, ...kids) => h('section', {}, h('div', { class: 'tyt' }, h('h2', {}, title), side), kids);
+
+/* ---------- Stan widoku ---------- */
+const V = { view: 'dzien', d: P.today() };
+const TABS = [['dzien', 'Dziś'], ['tydzien', 'Tydzień'], ['miesiac', 'Miesiąc'], ['kwartal', 'Kwartał'], ['rok', 'Rok'], ['nawyki', 'Nawyki'], ['fundament', 'Fundament']];
+const hashOf = (v, d) => v === 'fundament' ? '#fundament' : '#' + v + '-' + ({ dzien: d, tydzien: P.week(d), miesiac: P.ym(d), kwartal: P.quarter(d), rok: d.slice(0, 4), nawyki: P.ym(d) })[v];
+function parseHash() {
+  const m = /^#(dzien|tydzien|miesiac|kwartal|rok|nawyki|fundament)(?:-(.+))?$/.exec(location.hash), t = P.today();
+  if (!m) return { view: 'dzien', d: t };
+  const [, v, a] = m, pick = days => days.includes(V.d) ? V.d : days.includes(t) ? t : days[0];
+  try {
+    if (v === 'fundament') return { view: v, d: V.d };
+    if (v === 'dzien' && /^\d{4}-\d\d-\d\d$/.test(a) && P.iso(P.date(a)) === a) return { view: v, d: a };
+    if (v === 'tydzien' && /^\d{4}-W\d\d$/.test(a)) return { view: v, d: pick(P.weekDays(a)) };
+    if ((v === 'miesiac' || v === 'nawyki') && /^\d{4}-(0[1-9]|1[0-2])$/.test(a)) return { view: v, d: pick(P.monthDays(a)) };
+    if (v === 'kwartal' && /^\d{4}-Q[1-4]$/.test(a)) return { view: v, d: pick(P.quarterDays(a)) };
+    if (v === 'rok' && /^\d{4}$/.test(a)) return { view: v, d: pick(P.yearDays(+a)) };
+  } catch (e) {}
+  return { view: 'dzien', d: t };
+}
+const go = (v, d) => { const n = hashOf(v, d || V.d); if (location.hash === n) route(); else location.hash = n; };
+function shift(n) {
+  const d = V.d, w = { dzien: () => P.add(d, n), tydzien: () => P.add(P.weekStart(P.week(d)), 7 * n), miesiac: () => P.addMonth(P.ym(d), n) + '-01', kwartal: () => P.quarterMonths(P.addQuarter(P.quarter(d), n))[0] + '-01', rok: () => (P.year(d) + n) + '-01-01' };
+  w.nawyki = w.miesiac; go(V.view, w[V.view]());
+}
+function scope() {
+  const d = V.d;
+  return { dzien: [d, d], tydzien: [P.weekDays(P.week(d))[0], P.weekDays(P.week(d))[6]], miesiac: [P.monthDays(P.ym(d))[0], P.monthDays(P.ym(d)).pop()], kwartal: [P.quarterDays(P.quarter(d))[0], P.quarterDays(P.quarter(d)).pop()], rok: null, fundament: null }[V.view === 'nawyki' ? 'miesiac' : V.view];
+}
+let token = 0;
+async function route() {
+  Object.assign(V, parseHash());
+  const my = ++token, y = P.year(V.d);
+  try {
+    if (![0, y - 1, y, y + 1].every(n => S.years[n])) { if (!S.years[y]) $('#widok').replaceChildren(h('p', { class: 'czekaj' }, 'Otwieram planer…')); await Promise.all([0, y - 1, y, y + 1].map(n => loadYear(n))); }
+  } catch (e) {
+    if (my === token) $('#widok').replaceChildren(h('div', { class: 'czekaj' }, h('h1', {}, e.code === 'login' ? 'Sesja wygasła' : 'Nie udało się wczytać planera'), h('p', {}, e.code === 'login' ? 'Zaloguj się ponownie, aby otworzyć planer.' : 'Sprawdź połączenie z internetem i spróbuj jeszcze raz.'), e.code === 'login' ? h('a', { class: 'b glowny', href: S.adapter.loginUrl }, 'Zaloguj się') : btn('Spróbuj ponownie', route, 'b glowny')));
+    return;
+  }
+  if (my === token) { render(); window.scrollTo(0, 0); }
+}
+
+/* ---------- Linijka roku ---------- */
+function ruler() {
+  const narrow = innerWidth < 720, y = P.year(V.d), t = P.today(), q = P.quarter(V.d);
+  const days = narrow ? P.quarterDays(q) : P.yearDays(y), n = days.length, sc = scope(), path = { zw: '', wol: '', zam: '' };
+  days.forEach((s, i) => {
+    const d = getDay(s), H = s.endsWith('-01') ? 34 : P.dow(s) === 1 ? 20 : 12, k = d && d.closed ? 'zam' : P.isWork(s) ? 'zw' : 'wol';
+    path[k] += `M${i + .2} 40h.6v-${H}h-.6z`;
+  });
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${n} 40`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
+  for (const k in path) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', path[k]); p.setAttribute('class', k); svg.append(p); }
+  const pos = s => days.indexOf(s) / n * 100, a = sc && days.indexOf(sc[0] < days[0] ? days[0] : sc[0]), b = sc && days.indexOf(sc[1] > days[n - 1] ? days[n - 1] : sc[1]);
+  return h('div', { class: 'linijka', title: 'Kliknij dzień, aby go otworzyć', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); go('dzien', days[Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n)))]); } },
+    sc && a >= 0 && b >= 0 && V.view !== 'dzien' && h('i', { class: 'zakres', style: `left:${a / n * 100}%;width:${(b - a + 1) / n * 100}%` }), svg,
+    days.filter(s => s.endsWith('-01')).map(s => h('span', { style: 'left:' + pos(s) + '%' }, P.MIES_S[+s.slice(5, 7) - 1])),
+    days.includes(t) && h('b', { class: 'dzis', style: `left:${(days.indexOf(t) + .5) / n * 100}%`, title: 'Dziś' }),
+    V.view === 'dzien' && V.d !== t && h('b', { class: 'dzis inny', style: `left:${(days.indexOf(V.d) + .5) / n * 100}%` }));
+}
+
+/* ---------- Nagłówek widoku i kaskada ---------- */
+function head(title, sub, labels) {
+  return h('header', { class: 'glowa' }, h('div', {}, h('h1', {}, title), sub && h('p', {}, sub)),
+    labels && h('div', { class: 'nawig' }, btn('‹', () => shift(-1), 'b strz', 'Poprzedni ' + labels), btn('Dziś', () => go(V.view, P.today()), 'b'), btn('›', () => shift(1), 'b strz', 'Następny ' + labels), btn('Drukuj', () => window.print(), 'b druk')));
+}
+function zdanie(key, path, label, ph) {
+  const o = doc(key), pr = key.startsWith('quarter') && o.focusProp;
+  return h('div', { class: 'zdanie' }, h('label', { for: fid(key, path) }, label), area(key, path, { ph, label, single: 1, live: () => { if (o.focusProp) delete o.focusProp; } }),
+    pr && h('span', { class: 'prop' }, 'Propozycja', btn('Zatwierdź', () => { delete o.focusProp; touch(key); render(); }, 'link')));
+}
+function cascade(upto) {
+  const d = V.d, rows = [['Rok', 'rok', 'year-' + P.year(d)], ['Kwartał', 'kwartal', 'quarter-' + P.quarter(d)], ['Miesiąc', 'miesiac', 'month-' + P.ym(d)], ['Tydzień', 'tydzien', 'week-' + P.week(d)]].slice(0, upto);
+  return h('nav', { class: 'kaskada', 'aria-label': 'Nadrzędne cele', style: '--n:' + rows.length }, rows.map(([t, v, k]) => { const f = doc(k).focus; return h('a', { href: hashOf(v, d) }, h('small', {}, t), h('span', { class: f ? '' : 'brak' }, f || 'Do ustalenia')); }));
+}
+
+/* ---------- Dzień ---------- */
+function weekItems(s) { const o = {}; doc('week-' + P.week(s)).items.forEach(i => { if (i.name) o[i.id] = i.name; }); return o; }
+function dayView() {
+  const s = V.d, key = 'day-' + s, d = doc(key), prof = doc('profile'), hol = P.holiday(s), ag = P.agenda(prof, s), W = weekItems(s), today = P.today();
+  const n = countProps();
+  const task = (list, it, ph) => h('li', { class: it.done ? 'zrob' : '' }, check(key, [list, it.id, 'done'], 'Zrobione: ' + (it.name || ph)), inp(key, [list, it.id, 'name'], { ph, label: ph }), it.moved && h('small', { class: 'przen' }, 'przeniesione na ' + dateShort(it.moved)),
+    Object.keys(W).length > 0 && sel(key, [list, it.id, 'w'], W, { empty: 'bez powiązania', label: 'Rezultat tygodnia', class: 'maly' }), list === 'tasks' && del(key, ['tasks'], it.id, it.name));
+  const left = [...d.top, ...d.tasks].filter(i => i.name && !i.done && !i.moved);
+  const hours = []; for (let x = +prof.planFrom; x <= +prof.planTo; x++) hours.push(x);
+  const habits = prof.habits.filter(x => x.name && P.due(x, s));
+  const clash = P.clashes(ag);
+  return [
+    head(cap(P.DNI[P.dow(s) - 1]) + ', ' + dateLong(s), [hol ? hol + ', dzień ustawowo wolny' : 'Tydzień ' + +P.week(s).slice(6), d.closed && 'dzień zamknięty'].filter(Boolean).join(', '), 'dzień'),
+    n > 0 && s === today && h('p', { class: 'info' }, 'Planer zawiera ' + pl(n, 'propozycję', 'propozycje', 'propozycji') + ' do zatwierdzenia lub zmiany. ', h('a', { href: '#fundament' }, 'Przejdź do Fundamentu')),
+    emptyBox(),
+    zdanie(key, ['top', 't1', 'name'], 'Najważniejszy rezultat dnia', 'Co musi być skończone, aby ten dzień był udany?'),
+    cascade(4),
+    h('div', { class: 'dwa' }, h('div', {},
+      sec('Priorytety i zadania', null,
+        h('ul', { class: 'lista' }, h('li', { class: 'pierw' + (d.top[0].done ? ' zrob' : '') }, check(key, ['top', 't1', 'done'], 'Najważniejszy rezultat osiągnięty'), h('span', { class: 'rosn' }, 'Najważniejszy rezultat osiągnięty', d.top[0].moved && h('small', { class: 'przen' }, ' przeniesiony na ' + dateShort(d.top[0].moved))), Object.keys(W).length > 0 && sel(key, ['top', 't1', 'w'], W, { empty: 'bez powiązania', label: 'Rezultat tygodnia', class: 'maly' })),
+          task('top', d.top[1], 'Drugi priorytet'), task('top', d.top[2], 'Trzeci priorytet'), d.tasks.map(t => task('tasks', t, 'Zadanie'))),
+        h('div', { class: 'rzad' }, add(key, ['tasks'], () => ({ name: '' }), 'Dodaj zadanie'), left.length > 0 && btn('Przenieś niedokończone na jutro (' + left.length + ')', () => moveOn(s, left), 'b cichy'))),
+      sec('Plan godzinowy', h('small', {}, 'Kategoria godziny zasila bilans czasu'),
+        clash.map(([a, b]) => h('p', { class: 'info' }, `Zbieg terminów o ${b.time}: „${a.name}” i „${b.name}”. Połącz je lub przesuń jedno.`)),
+        h('ol', { class: 'plan' }, hours.map(x => h('li', { class: today === s && new Date().getHours() === x ? 'teraz' : '' }, h('time', {}, String(x).padStart(2, '0') + ':00'),
+          h('div', {}, ag.filter(c => Math.floor(P.hm(c.time) / 60) === x).map(c => h('span', { class: 'stale' }, h('b', {}, c.time), ' ' + c.name + ', ' + c.min + ' min')), inp(key, ['plan', x, 't'], { label: 'Plan na ' + x + ':00' })),
+          sel(key, ['plan', x, 'c'], P.CATS, { empty: 'Kategoria', label: 'Kategoria godziny ' + x + ':00', class: 'maly' })))))),
+      h('aside', {},
+        sec('Check-in', null, h('div', { class: 'pyt' }, h('span', {}, 'Poziom energii'), rate(key, ['energy'], 5, 'Energia')), ask(key, ['checkin', 'decision'], 'Jaką decyzję dziś podejmę?', '', 1), ask(key, ['checkin', 'delegate'], 'Co oddam zespołowi i komu?', '', 1)),
+        sec('Nawyki', h('a', { href: hashOf('nawyki', s) }, 'Cały miesiąc'), habits.length ? h('ul', { class: 'lista nawyk' }, habits.map(x => h('li', {}, check(key, ['habits', x.id], x.name, { disabled: s > today }), h('label', { for: fid(key, ['habits', x.id]) }, x.name, h('small', {}, x.cue))))) : h('p', { class: 'pusto' }, 'Na ten dzień nie zaplanowano nawyków.')),
+        sec('Notatki', null, area(key, ['notes'], { label: 'Notatki', rows: 4, ph: 'Ustalenia, pomysły, numery spraw' })),
+        sec('Zamknięcie dnia', null, ask(key, ['close', 'win'], 'Co obiecałem sobie dziś i dotrzymałem?', '', 1), ask(key, ['close', 'lesson'], 'Co jutro zrobię inaczej?', '', 1),
+          s <= today && btn(d.closed ? 'Otwórz dzień ponownie' : 'Zamknij dzień', () => { put(key, ['closed'], d.closed ? undefined : 1); render(); if (d.closed) toast('Dzień zamknięty' + (left.length ? '. Niedokończone: ' + left.length : ''), left.length ? 'Przenieś na jutro' : null, () => moveOn(s, left)); }, d.closed ? 'b' : 'b glowny'))))
+  ];
+}
+async function moveOn(s, left) {
+  const next = P.add(s, 1); await loadYear(P.year(next)).catch(() => {});
+  const nk = 'day-' + next, a = doc('day-' + s), b = doc(nk), sameW = P.week(s) === P.week(next), ids = left.map(x => x.id);
+  const wasA = P.clone(a), wasB = P.clone(b);
+  left.forEach(x => b.tasks.push({ id: P.id(), name: x.name, ...(sameW && x.w ? { w: x.w } : {}) }));
+  a.tasks = a.tasks.filter(x => !ids.includes(x.id)); a.top.forEach(x => { if (ids.includes(x.id)) x.moved = next; });
+  touch('day-' + s); touch(nk); render();
+  toast('Przeniesiono na ' + dateShort(next) + ': ' + left.length, 'Cofnij', () => { S.docs['day-' + s].data = wasA; S.docs[nk].data = wasB; touch('day-' + s); touch(nk); render(); });
+}
+function countProps() {
+  const p = doc('profile'), y = V.d.slice(0, 4), yd = doc('year-' + y), q = doc('quarter-' + P.quarter(V.d));
+  return [...p.commitments, ...p.habits, ...yd.goals, ...q.items].filter(x => x.prop).length + (p.hoursProp ? 1 : 0) + (q.focusProp ? 1 : 0);
+}
+
+/* ---------- Bilans czasu ---------- */
+function timeBars(t) {
+  const all = Object.values(t).reduce((a, b) => a + b, 0), mx = Math.max(...Object.values(t), 1);
+  if (!all) return h('p', { class: 'pusto' }, 'Przypisz kategorie godzinom w planie dnia, aby zobaczyć bilans.');
+  return h('dl', { class: 'slupki' }, Object.entries(P.CATS).map(([k, n]) => h('div', { title: n + ': ' + hrs(t[k]) + ', ' + pct(t[k] / all) }, h('dt', {}, n), h('dd', {}, h('i', { style: 'width:' + t[k] / mx * 100 + '%' })), h('dd', { class: 'w' }, hrs(t[k]), h('small', {}, pct(t[k] / all))))));
+}
+
+/* ---------- Tydzień ---------- */
+function weekView() {
+  const wk = P.week(V.d), key = 'week-' + wk, w = doc(key), days = P.weekDays(wk), prof = doc('profile'), q = P.weekQuarter(wk), Q = {}, today = P.today();
+  doc('quarter-' + q).items.forEach(i => { if (i.name) Q[i.id] = i.name; });
+  const t = P.timeByCat(prof, days, getDay), lvl = P.LEVELS;
+  return [
+    head('Tydzień ' + +wk.slice(6), dateLong(days[0]).replace(/ \d{4}$/, '') + ' – ' + dateLong(days[6]), 'tydzień'),
+    zdanie(key, ['focus'], 'Sens tego tygodnia w jednym zdaniu', 'Po czym w piątek poznam, że to był dobry tydzień?'), cascade(3),
+    sec('Trzy rezultaty tygodnia', h('small', {}, 'Rezultat, nie czynność'), h('ul', { class: 'lista duza' }, w.items.map((it, i) => h('li', { class: it.done ? 'zrob' : '' }, check(key, ['items', it.id, 'done'], 'Osiągnięty: ' + (it.name || 'rezultat ' + (i + 1))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { ph: 'Rezultat ' + (i + 1), label: 'Rezultat tygodnia ' + (i + 1), single: 1 }), prop(key, it)),
+      sel(key, ['items', it.id, 'q'], Q, { empty: 'bez priorytetu kwartału', label: 'Priorytet kwartału', class: 'maly' }))))),
+    sec('Siedem dni', null, h('div', { class: 'dni' }, days.map(s => {
+      const k = 'day-' + s, ag = P.agenda(prof, s), d = doc(k), hol = P.holiday(s), hb = prof.habits.filter(x => P.due(x, s)), ok = hb.filter(x => d.habits[x.id]).length, tk = [...d.top.slice(1), ...d.tasks].filter(x => x.name);
+      return h('article', { class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny') }, h('a', { class: 'dn', href: hashOf('dzien', s) }, h('b', {}, P.date(s).getDate()), ' ' + P.DNI[P.dow(s) - 1]), hol && h('small', {}, hol),
+        area(k, ['top', 't1', 'name'], { ph: 'Najważniejszy rezultat', label: 'Najważniejszy rezultat, ' + P.DNI[P.dow(s) - 1], single: 1 }),
+        h('ul', {}, ag.map(c => h('li', {}, h('b', {}, c.time), ' ' + c.name))),
+        h('p', {}, tk.length > 0 && 'Zadania ' + tk.filter(x => x.done).length + '/' + tk.length, tk.length > 0 && hb.length > 0 && h('br'), hb.length > 0 && 'Nawyki ' + ok + '/' + hb.length));
+    }))),
+    sec('Delegowanie', h('small', {}, 'Komu, co, na jakim poziomie samodzielności'), w.deleg.length > 0 && h('ul', { class: 'deleg' }, w.deleg.map(x => h('li', { class: x.done ? 'zrob' : '' }, check(key, ['deleg', x.id, 'done'], 'Odebrane: ' + (x.name || '')), inp(key, ['deleg', x.id, 'name'], { ph: 'Oczekiwany rezultat', label: 'Oczekiwany rezultat' }), inp(key, ['deleg', x.id, 'who'], { ph: 'Osoba', label: 'Osoba' }), sel(key, ['deleg', x.id, 'level'], lvl, { label: 'Poziom samodzielności' }), inp(key, ['deleg', x.id, 'due'], { type: 'date', label: 'Termin' }), del(key, ['deleg'], x.id, x.name)))),
+      add(key, ['deleg'], () => ({ name: '', who: '', level: 'rekomenduj', due: days[4] }), 'Deleguj zadanie')),
+    h('div', { class: 'dwa rowne' }, sec('Przegląd tygodnia', h('small', {}, 'Piątek, 30 minut'), h('div', { class: 'pyt' }, h('span', {}, 'Ocena tygodnia'), rate(key, ['score'], 5, 'Ocena tygodnia')), ask(key, ['review', 'wyniki'], 'Jaki wynik osiągnęliśmy i z czego wynika?'), ask(key, ['review', 'decyzje'], 'Jaką decyzję podjąłem lub odłożyłem?'), ask(key, ['review', 'lider'], 'Które moje zachowanie pomogło zespołowi, a które przeszkodziło?'), ask(key, ['review', 'zespol'], 'Co wróciło do mnie, choć zespół mógł rozstrzygnąć to sam?')),
+      sec('Bilans czasu', h('small', {}, 'Plan godzinowy i stałe zobowiązania'), timeBars(t)))
+  ];
+}
+
+/* ---------- Miesiąc ---------- */
+function monthStats(ym) {
+  const days = P.monthDays(ym), prof = doc('profile'), today = P.today(), ds = days.map(getDay).filter(Boolean);
+  const weeks = [...new Set(days.filter(d => P.dow(d) === 4).map(P.week))], wi = weeks.flatMap(w => (peek('week-' + w) || { items: [] }).items).filter(i => i.name);
+  const main = ds.map(d => d.top[0]).filter(t => t.name), hb = prof.habits.filter(x => x.name).map(x => P.habitRate(x, days, getDay, today)), en = ds.map(d => d.energy).filter(Boolean);
+  const due = hb.reduce((n, x) => n + x.due, 0), t = P.timeByCat(prof, days, getDay), all = Object.values(t).reduce((a, b) => a + b, 0);
+  return { main: [main.filter(x => x.done).length, main.length], weeks: [wi.filter(x => x.done).length, wi.length], habits: due ? hb.reduce((n, x) => n + x.done, 0) / due : null, closed: ds.filter(d => d.closed).length, energy: en.length ? en.reduce((a, b) => a + b, 0) / en.length : null, t, strat: all ? t.strategia / all : null };
+}
+const fig = (v, l) => h('div', {}, h('b', {}, v), h('span', {}, l));
+function monthView() {
+  const ym = P.ym(V.d), key = 'month-' + ym, days = P.monthDays(ym), st = monthStats(ym), y = 'year-' + ym.slice(0, 4), m = +ym.slice(5), yd = doc(y), today = P.today(), nx = 'month-' + P.addMonth(ym, 1);
+  doc(key);
+  return [
+    head(cap(monthName(ym)), pl(days.filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'miesiąc'),
+    zdanie(key, ['focus'], 'Fokus miesiąca', 'Która jedna zmiana w tym miesiącu będzie miała największy wpływ?'), cascade(2),
+    sec('Kalendarz miesiąca', null, h('div', { class: 'kal' }, P.DNI_S.map(x => h('span', { class: 'dz' }, x)), Array.from({ length: P.dow(days[0]) - 1 }, () => h('i')), days.map(s => { const d = getDay(s), hol = P.holiday(s), t = d && d.top[0]; return h('a', { href: hashOf('dzien', s), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny ') + (d && d.closed ? 'zam' : ''), 'aria-label': dateLong(s) + (hol ? ', ' + hol : '') + (d && d.closed ? ', dzień zamknięty' : '') }, h('b', {}, P.date(s).getDate()), hol && h('small', {}, hol), t && t.name && h('span', { class: t.done ? 'zrob' : '' }, t.name)); }))),
+    sec('Podsumowanie z zapisów', h('small', {}, 'Liczone automatycznie'), h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'najważniejszych rezultatów dnia'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych'))),
+    sec('Wskaźniki', h('a', { href: hashOf('rok', V.d) }, 'Plan na cały rok'), yd.kpis.length ? h('div', { class: 'przew' }, h('table', { class: 'tab' }, h('thead', {}, h('tr', {}, ['Wskaźnik', 'Plan', 'Wykonanie', 'Realizacja', 'Od początku roku'].map(x => h('th', {}, x)))), h('tbody', {}, yd.kpis.map(k => { const p = P.num(k.plan[m]), a = P.num(k.act[m]); return h('tr', {}, h('th', { scope: 'row' }, k.name, h('small', {}, k.unit)), h('td', {}, inp(y, ['kpis', k.id, 'plan', m], { num: 1, label: 'Plan: ' + k.name })), h('td', {}, inp(y, ['kpis', k.id, 'act', m], { num: 1, label: 'Wykonanie: ' + k.name })), h('td', {}, p && a !== null ? pct(a / p) : '–'), h('td', {}, P.fmt(P.kpiTotal(k, 'act', m), 2) || '–')); })))) : h('p', { class: 'pusto' }, 'Dodaj wskaźniki w widoku roku.')),
+    h('div', { class: 'dwa rowne' }, sec('Przegląd miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), ask(key, ['review', 'wins'], 'Co dało największy rezultat i dlaczego?'), ask(key, ['review', 'miss'], 'Czego nie osiągnęliśmy i jaka jest przyczyna źródłowa?'), ask(key, ['review', 'people'], 'Kto w zespole zrobił postęp, a kto potrzebuje wsparcia?'), ask(key, ['review', 'stop'], 'Co przestaję robić?'), ask(key, ['review', 'decision'], 'Najważniejsza decyzja na kolejny miesiąc')),
+      h('div', {}, sec('Ocena obszarów', h('small', {}, '1 słabo, 5 bardzo dobrze'), Object.entries(P.AREAS).map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['ratings', k], 5, n)))),
+        sec('Fokus na ' + monthName(P.addMonth(ym, 1)), null, area(nx, ['focus'], { label: 'Fokus kolejnego miesiąca', ph: 'To zdanie pojawi się na górze kolejnego miesiąca', rows: 2 })), sec('Bilans czasu', null, timeBars(st.t))))
+  ];
+}
+
+/* ---------- Kwartał ---------- */
+function goalsMap(y) { const o = {}; doc('year-' + y).goals.forEach(g => { if (g.name) o[g.id] = g.name; }); return o; }
+function quarterView() {
+  const q = P.quarter(V.d), key = 'quarter-' + q, d = doc(key), y = q.slice(0, 4), G = goalsMap(y), weeks = P.quarterWeeks(q), tw = P.week(P.today()), full = d.items.length >= 3, R = ['pierwszy', 'drugi', 'trzeci', 'czwarty'][q.slice(6) - 1];
+  return [
+    head(cap(R) + ' kwartał ' + y, pl(P.quarterDays(q).filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych') + ', ' + P.quarterMonths(q).map(m => P.MIES[+m.slice(5) - 1]).join(', '), 'kwartał'),
+    zdanie(key, ['focus'], 'Kierunek kwartału', 'Co po tych 13 tygodniach będzie trwale lepsze?'), cascade(1),
+    sec('Priorytety', h('small', {}, 'Najwyżej trzy'), d.items.map(it => h('article', { class: 'prio' }, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { label: 'Priorytet', ph: 'Nazwij rezultat', single: 1, class: 'nazwa' }), prop(key, it)), h('strong', {}, pct(P.itemProgress(it))), del(key, ['items'], it.id, it.name)), meter(P.itemProgress(it), 'Postęp'),
+      h('div', { class: 'dwa rowne' }, h('div', {}, h('ul', { class: 'kr' }, it.krs.map(k => h('li', { class: k.done ? 'zrob' : '' }, P.num(k.target) === null ? check(key, ['items', it.id, 'krs', k.id, 'done'], 'Osiągnięty: ' + k.name) : h('span', { class: 'proc' }, pct(P.krProgress(k))), inp(key, ['items', it.id, 'krs', k.id, 'name'], { ph: 'Kluczowy rezultat', label: 'Kluczowy rezultat' }), h('span', { class: 'odo' }, inp(key, ['items', it.id, 'krs', k.id, 'start'], { num: 1, ph: 'start', label: 'Wartość startowa' }), inp(key, ['items', it.id, 'krs', k.id, 'now'], { num: 1, ph: 'teraz', label: 'Wartość obecna' }), inp(key, ['items', it.id, 'krs', k.id, 'target'], { num: 1, ph: 'cel', label: 'Wartość docelowa' })), del(key, ['items', it.id, 'krs'], k.id, k.name)))), add(key, ['items', it.id, 'krs'], () => ({ name: '' }), 'Dodaj kluczowy rezultat')),
+        h('div', {}, h('label', { class: 'pyt' }, h('span', {}, 'Wspiera cel roczny'), sel(key, ['items', it.id, 'goal'], G, { empty: 'nie wybrano', label: 'Cel roczny' })), ask(key, ['items', it.id, 'why'], 'Dlaczego teraz?', '', 1), ask(key, ['items', it.id, 'risk'], 'Największe ryzyko i sposób jego ograniczenia', '', 1))))),
+      full ? h('p', { class: 'pusto' }, 'Trzy priorytety to limit. Aby dodać nowy, usuń jeden z obecnych.') : add(key, ['items'], () => ({ name: '', krs: [] }), 'Dodaj priorytet')),
+    sec('Tygodnie kwartału', h('small', {}, 'Rezultaty przypisane do priorytetów'), h('div', { class: 'przew' }, h('table', { class: 'tab mapa' }, h('thead', {}, h('tr', {}, h('th', {}, 'Priorytet'), weeks.map(w => h('th', { class: w === tw ? 'dzis' : '' }, h('a', { href: '#tydzien-' + w, title: dateShort(P.weekStart(w)) }, +w.slice(6)))))), h('tbody', {}, d.items.filter(i => i.name).map(it => h('tr', {}, h('th', { scope: 'row' }, it.name), weeks.map(w => { const r = (peek('week-' + w) || { items: [] }).items.filter(x => x.q === it.id && x.name), ok = r.filter(x => x.done).length; return h('td', { title: r.map(x => x.name).join('\n') }, r.length ? h('a', { href: '#tydzien-' + w, class: ok === r.length ? 'pelny' : '', 'aria-label': 'Tydzień ' + +w.slice(6) + ': ' + ok + ' z ' + r.length }, ok + '/' + r.length) : ''); }))))))),
+    sec('Przegląd kwartału i Leadership 360', null, h('div', { class: 'dwa rowne' }, h('div', {}, ask(key, ['review', 'result'], 'Który priorytet przyniósł najwięcej i skąd to wiadomo?'), ask(key, ['review', 'keep'], 'Co kontynuuję?'), ask(key, ['review', 'stop'], 'Co kończę?'), ask(key, ['review', 'start'], 'Co zaczynam?')), h('div', {}, [['strategia', 'Strategia i decyzje'], ['delegowanie', 'Delegowanie'], ['komunikacja', 'Komunikacja i feedback'], ['ludzie', 'Rozwój ludzi'], ['egzekucja', 'Egzekucja'], ['zmiana', 'Zarządzanie zmianą'], ['samoswiadomosc', 'Samoświadomość']].map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['lider', k], 5, n))), ask(key, ['review', 'proof'], 'Dowód na najwyższą i najniższą ocenę'))))
+  ];
+}
+
+/* ---------- Rok ---------- */
+function yearView() {
+  const y = P.year(V.d), key = 'year-' + y, d = doc(key), qs = [1,2,3,4].map(n => doc('quarter-' + y + '-Q' + n)), prev = peek('year-' + (y - 1)), today = P.today();
+  const months = Array.from({ length: 12 }, (_, i) => y + '-' + String(i + 1).padStart(2, '0')), sat = Object.entries(P.holidays(y)).filter(([s]) => P.dow(s) === 6), prof = doc('profile');
+  const hb = prof.habits.filter(x => x.name).map(x => P.habitRate(x, P.yearDays(y), getDay, today)), due = hb.reduce((n, x) => n + x.due, 0);
+  const wi = Object.keys(S.docs).filter(k => k.startsWith('week-' + y)).flatMap(k => S.docs[k].data.items).filter(i => i.name);
+  const pr = qs.flatMap(q => q.items).map(P.itemProgress).filter(x => x !== null), carry = prev && prev.goals.filter(g => g.name && (P.goalProgress(g, []).v ?? 0) < 1);
+  return [
+    head('Rok ' + y, pl(P.yearDays(y).filter(P.isWork).length - sat.length, 'dzień roboczy', 'dni robocze', 'dni roboczych') + (sat.length ? ', z uwzględnieniem dni wolnych za święta w sobotę: ' + sat.map(([s, n]) => n + ' (' + dateShort(s) + ')').join(' i ') : ''), 'rok'),
+    zdanie(key, ['focus'], 'Motyw roku', 'Jedno zdanie, które rozstrzyga, czemu mówię „tak”, a czemu „nie”'),
+    sec('Cele roczne', h('small', {}, 'Cel, miernik, wartość bazowa i docelowa'),
+      !d.goals.length && carry && carry.length > 0 && btn('Przenieś niedokończone cele z ' + (y - 1) + ' (' + carry.length + ')', () => { const n = doc(key); n.goals = carry.map(g => ({ ...P.clone(g), id: P.id(), base: g.now || g.base || '', now: '', target: '' })); if (!n.kpis.length) n.kpis = prev.kpis.map(k => ({ ...P.clone(k), plan: {}, act: {} })); touch(key); render(); }, 'b glowny'),
+      Object.entries(P.AREAS).map(([a, n]) => h('div', { class: 'obszar' }, h('h3', {}, n), h('div', {}, d.goals.filter(g => g.area === a).map(g => { const p = P.goalProgress(g, qs); return h('div', { class: 'cel' }, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, area(key, ['goals', g.id, 'name'], { ph: 'Cel w tym obszarze', label: 'Cel: ' + n, single: 1, class: 'nazwa' }), prop(key, g)), h('strong', { title: p.src === 'priorytety' ? 'Liczone z priorytetów kwartalnych' : '' }, pct(p.v)), del(key, ['goals'], g.id, g.name)),
+        h('div', { class: 'miernik' }, [['measure', 'Miernik'], ['base', 'Baza', 1], ['now', 'Teraz', 1], ['target', 'Cel', 1], ['unit', 'Jednostka']].map(([f, l, nu]) => h('label', {}, h('small', {}, l), inp(key, ['goals', g.id, f], { num: nu, label: l + ': ' + g.name })))), h('div', { class: 'kwart' }, [1,2,3,4].map((q, i) => { const r = qs[i].items.filter(x => x.goal === g.id && x.name); return h('a', { href: '#kwartal-' + y + '-Q' + q, class: r.length ? 'jest' : '' }, h('small', {}, 'Kw. ' + q), r.map(x => x.name).join('; ') || 'brak priorytetu'); }))); }), h('button', { type: 'button', class: 'b cichy', onclick: () => { const g = { id: P.id(), area: a, name: '' }; doc(key).goals.push(g); touch(key); render(); document.getElementById(fid(key, ['goals', g.id, 'name'])).focus(); } }, 'Dodaj cel'))))),
+    sec('Czego w tym roku nie robię', h('small', {}, 'Świadome rezygnacje chronią cele'), h('ul', { class: 'lista' }, d.stop.map((_, i) => h('li', {}, inp(key, ['stop', i], { ph: ['Projekt, do którego nie wracam', 'Spotkanie lub raport, z którego rezygnuję', 'Decyzja, której nie podejmuję już osobiście'][i], label: 'Rezygnacja ' + (i + 1) }))))),
+    sec('Wskaźniki w miesiącach', h('small', {}, 'Górny wiersz: plan. Dolny: wykonanie.'), d.kpis.length > 0 && h('div', { class: 'przew' }, h('table', { class: 'tab kpi' }, h('thead', {}, h('tr', {}, h('th', {}, 'Wskaźnik'), P.MIES_S.map(m => h('th', {}, m)), h('th', {}, 'Rok'), h('th', {}, ''))), d.kpis.map(k => h('tbody', {}, ['plan', 'act'].map((side, i) => h('tr', {}, i === 0 && h('th', { rowspan: 2, scope: 'rowgroup' }, inp(key, ['kpis', k.id, 'name'], { label: 'Nazwa wskaźnika', ph: 'Wskaźnik' }), h('span', { class: 'jedn' }, inp(key, ['kpis', k.id, 'unit'], { label: 'Jednostka', ph: 'jedn.' }), sel(key, ['kpis', k.id, 'agg'], { sum: 'suma', avg: 'średnia' }, { label: 'Sposób liczenia roku' }))), P.MIES_S.map((m, j) => h('td', {}, inp(key, ['kpis', k.id, side, j + 1], { num: 1, label: (i ? 'Wykonanie ' : 'Plan ') + k.name + ', ' + m }))), h('td', { class: 'suma' }, P.fmt(P.kpiTotal(k, side, 12), 2) || '–'), i === 0 && h('td', { rowspan: 2 }, del(key, ['kpis'], k.id, k.name)))))))), add(key, ['kpis'], () => ({ name: '', unit: '', agg: 'sum', plan: {}, act: {} }), 'Dodaj wskaźnik')),
+    sec('Kalendarz roku', h('small', {}, 'Szare pola to weekendy i święta'), h('div', { class: 'rokkal' }, months.map(m => h('div', {}, h('a', { href: '#miesiac-' + m }, h('b', {}, cap(P.MIES[+m.slice(5) - 1])), h('small', {}, P.monthDays(m).filter(P.isWork).length + ' rob.')), h('div', { class: 'mini' }, Array.from({ length: P.dow(m + '-01') - 1 }, () => h('i')), P.monthDays(m).map(s => h('a', { href: hashOf('dzien', s), tabindex: -1, title: dateLong(s) + (P.holiday(s) ? ', ' + P.holiday(s) : ''), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : P.holiday(s) ? 'swieto ' : 'wolny ') + ((getDay(s) || {}).closed ? 'zam' : '') }, P.date(s).getDate()))))))),
+    h('div', { class: 'dwa rowne' }, sec('Punkt wyjścia: bilans ' + (y - 1), h('small', {}, 'Przed ustaleniem celów'), ask(key, ['before', 'wins'], 'Które trzy działania dały największy rezultat?'), ask(key, ['before', 'cost'], 'Co zabrało najwięcej czasu bez rezultatu?'), ask(key, ['before', 'lesson'], 'Czego nauczył mnie ten rok jako lidera?')),
+      sec('Przegląd roku ' + y, h('small', {}, 'Grudzień'), h('div', { class: 'liczby male' }, fig(pr.length ? pct(pr.reduce((a, b) => a + b, 0) / pr.length) : '–', 'realizacji priorytetów'), fig(wi.length ? wi.filter(x => x.done).length + ' z ' + wi.length : '–', 'rezultatów tygodniowych'), fig(due ? pct(hb.reduce((n, x) => n + x.done, 0) / due) : '–', 'realizacji nawyków')), ask(key, ['review', 'wins'], 'Z czego jestem najbardziej zadowolony?'), ask(key, ['review', 'miss'], 'Który cel nie został osiągnięty i dlaczego?'), ask(key, ['review', 'next'], 'Co przenoszę na ' + (y + 1) + '?'))),
+    sec('Koło obszarów', h('small', {}, 'Ocena 1–5 na początku i na końcu roku'), h('div', { class: 'przew' }, h('table', { class: 'tab' }, h('thead', {}, h('tr', {}, ['Obszar', 'Początek roku', 'Koniec roku'].map(x => h('th', {}, x)))), h('tbody', {}, Object.entries(P.AREAS).map(([k, n]) => h('tr', {}, h('th', { scope: 'row' }, n), h('td', {}, rate(key, ['ratings', k + '0'], 5, n + ', początek')), h('td', {}, rate(key, ['ratings', k + '1'], 5, n + ', koniec')))))))) ,
+  ];
+}
+
+/* ---------- Nawyki ---------- */
+function habitView() {
+  const ym = P.ym(V.d), days = P.monthDays(ym), prof = doc('profile'), today = P.today(), act = prof.habits.filter(x => x.name && (!x.until || x.until > days[0]) && x.since <= days[days.length - 1]);
+  const last = P.between(P.add(today, -29), today);
+  return [
+    head('Nawyki, ' + monthName(ym), 'Kliknij pole dnia, aby oznaczyć wykonanie', 'miesiąc'),
+    act.length ? h('div', { class: 'przew nawyki' }, h('table', { class: 'tab siatka' }, h('thead', {}, h('tr', {}, h('th', {}, 'Nawyk'), days.map(s => h('th', { class: s === today ? 'dzis' : '' }, h('small', {}, P.DNI_S[P.dow(s) - 1]), P.date(s).getDate())), h('th', {}, 'Razem'))), h('tbody', {}, act.map(x => { const r = P.habitRate(x, days, getDay, today); return h('tr', {}, h('th', { scope: 'row' }, x.name), days.map(s => h('td', { class: P.due(x, s) ? '' : 'nie' }, P.due(x, s) ? check('day-' + s, ['habits', x.id], x.name + ', ' + dateLong(s), { disabled: s > today }) : '')), h('td', { class: 'suma' }, pct(r.rate), h('small', {}, r.due ? r.done + ' z ' + r.due : ''))); })))) : h('p', { class: 'pusto' }, 'Brak aktywnych nawyków w tym miesiącu. Dodaj pierwszy poniżej.'),
+    sec('Stan na dziś', null, h('ul', { class: 'seria' }, act.map(x => { const r = P.habitRate(x, last, getDay, today), n = P.streak(x, getDay, today); return h('li', {}, h('div', {}, h('b', {}, x.name), h('small', {}, 'Wersja minimum: ' + (x.mini || 'nie ustalono'))), h('div', {}, h('strong', {}, n), h('small', {}, n === 1 ? 'raz z rzędu' : 'razy z rzędu')), h('div', {}, meter(r.rate, 'Ostatnie 30 dni'), h('small', {}, 'Ostatnie 30 dni: ' + pct(r.rate)))); })),
+      h('p', { class: 'uwaga' }, 'Zasada: opuszczenie jednego dnia jest przerwą, dwóch z rzędu to początek nowego nawyku. W trudny dzień wystarczy wersja minimum i można ją zaznaczyć jako wykonanie.')),
+    habitEditor()
+  ];
+}
+function dayPick(key, path) {
+  const v = at(doc(key), path) || [];
+  return h('div', { class: 'dniwyb', role: 'group', 'aria-label': 'Dni tygodnia' }, P.DNI_S.map((n, i) => h('button', { type: 'button', id: fid(key, path) + i, 'aria-pressed': String(v.includes(i + 1)), 'aria-label': P.DNI[i], onclick: () => { put(key, path, v.includes(i + 1) ? v.filter(x => x !== i + 1) : [...v, i + 1].sort()); renderSoon(); } }, n)));
+}
+function habitEditor() {
+  const k = 'profile', p = doc(k), on = p.habits.filter(x => !x.until), off = p.habits.filter(x => x.until);
+  return sec('Definicje nawyków', h('small', {}, 'Najlepiej do pięciu jednocześnie'), h('div', { class: 'defs' }, on.map(x => h('article', {}, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, inp(k, ['habits', x.id, 'name'], { ph: 'Nazwa nawyku', label: 'Nazwa nawyku', class: 'nazwa' }), prop(k, x)), btn('Zakończ', () => { x.until = P.today(); touch(k); render(); toast('Zakończono. Historia zostaje zachowana.', 'Cofnij', () => { delete x.until; touch(k); render(); }); }, 'link', 'Zakończ nawyk: ' + x.name)), h('label', { class: 'pyt' }, h('span', {}, 'Kiedy i po czym'), inp(k, ['habits', x.id, 'cue'], { ph: 'Po czym go wykonuję?', label: 'Sygnał' })), h('label', { class: 'pyt' }, h('span', {}, 'Wersja minimum'), inp(k, ['habits', x.id, 'mini'], { ph: 'Co zrobię w najtrudniejszy dzień?', label: 'Wersja minimum' })), dayPick(k, ['habits', x.id, 'days'])))),
+    add(k, ['habits'], () => ({ name: '', cue: '', mini: '', days: [1,2,3,4,5], since: P.today() }), 'Dodaj nawyk'),
+    off.length > 0 && h('details', {}, h('summary', {}, 'Zakończone (' + off.length + ')'), h('ul', { class: 'lista' }, off.map(x => h('li', {}, h('span', { class: 'rosn' }, x.name), btn('Wznów', () => { delete x.until; touch(k); render(); }, 'link'))))));
+}
+
+/* ---------- Fundament ---------- */
+function analysis() {
+  const p = doc('profile'), b = P.balance(p), y = P.year(V.d), yd = doc('year-' + y), goals = yd.goals.filter(g => g.name), r = [];
+  const all = Object.values(b.cats).reduce((a, c) => a + c, 0), qs = [1,2,3,4].map(n => doc('quarter-' + y + '-Q' + n));
+  const noNum = goals.filter(g => P.num(g.target) === null), /* cele prywatne realizują się nawykami, nie priorytetami kwartału */
+    noQ = goals.filter(g => g.area !== 'zycie' && !qs.some(q => q.items.some(i => i.goal === g.id)));
+  const from = P.today() > y + '-01-01' ? P.today() : y + '-01-01', cl = {};
+  P.between(from, y + '-12-31').forEach(s => P.clashes(P.agenda(p, s)).forEach(([a, c]) => { const k = '„' + a.name + '” i „' + c.name + '”'; (cl[k] = cl[k] || []).push(s); }));
+  const busy = b.work ? b.inside / b.work : 0, noDeep = [1,2,3,4,5].filter(d => b.free[d] < 90), act = p.habits.filter(x => !x.until && x.name).length;
+  r.push([busy <= .5, pct(busy) + ' godzin pracy zajmują stałe zobowiązania', busy <= .5 ? 'Zostaje ' + hrs(b.work - b.inside) + ' tygodniowo na priorytety i sprawy bieżące.' : 'Na priorytety zostaje mniej niż połowa tygodnia. Skróć lub oddaj jedno spotkanie.']);
+  r.push([b.cats.strategia / 60 >= 4, hrs(b.cats.strategia) + ' tygodniowo na strategię', b.cats.strategia / 60 >= 4 ? 'Ten czas jest zarezerwowany, zanim tydzień wypełnią sprawy operacyjne.' : 'Przyjęty próg to 4 h. Dodaj jeden blok 90 minut.']);
+  r.push([!noDeep.length, noDeep.length ? 'Brak 90 minut bez przerwy: ' + noDeep.map(d => P.DNI[d - 1]).join(', ') : 'Każdy dzień roboczy ma co najmniej 90 minut bez przerw', 'Najdłuższe wolne bloki: ' + [1,2,3,4,5].map(d => P.DNI_S[d - 1] + ' ' + hrs(b.free[d])).join(', ') + '.']);
+  r.push([b.outside / 60 <= 8, hrs(b.outside) + ' tygodniowo poza godzinami pracy', b.outside / 60 <= 8 ? 'Poniżej przyjętego progu 8 h. Pilnuj, aby w tygodniu pozostał jeden dzień całkowicie wolny.' : 'Przyjęty próg to 8 h. Ogranicz liczbę zobowiązań wieczornych i weekendowych.']);
+  Object.entries(cl).forEach(([k, d]) => r.push([false, pl(d.length, 'zbieg terminów', 'zbiegi terminów', 'zbiegów terminów') + ' do końca ' + y, k + ': ' + d.map(dateShort).join(', ') + '. W te dni połącz spotkania lub przesuń jedno.']));
+  r.push([!noNum.length && goals.length > 0, goals.length ? (noNum.length ? noNum.length + ' z ' + goals.length + ' celów nie ma wartości docelowej' : 'Wszystkie cele mają wartość docelową') : 'Nie ustalono celów na ' + y, noNum.length ? 'Bez liczby nie da się ocenić postępu. Uzupełnij bazę i cel w widoku roku.' : 'Postęp można sprawdzać co miesiąc.', hashOf('rok', V.d)]);
+  if (noQ.length) r.push([false, pl(noQ.length, 'cel', 'cele', 'celów') + ' bez priorytetu w żadnym kwartale', noQ.map(g => g.name).join('; ') + '.', hashOf('kwartal', V.d)]);
+  r.push([act <= 5, pl(act, 'aktywny nawyk', 'aktywne nawyki', 'aktywnych nawyków'), act <= 5 ? 'Liczba możliwa do utrzymania.' : 'Przy większej liczbie spada regularność. Zostaw pięć najważniejszych.']);
+  return { r, b, all };
+}
+function foundView() {
+  const k = 'profile', p = doc(k), A = analysis(), from = +p.planFrom, to = +p.planTo + 1, H = 44, props = [...p.commitments, ...p.habits].filter(x => x.prop).length;
+  return [
+    head('Fundament', 'Zobowiązania, rytm pracy i nawyki, z których planer buduje każdy tydzień'),
+    emptyBox(),
+    sec('Analiza', h('small', {}, 'Przelicza się po każdej zmianie'), h('ul', { class: 'analiza' }, A.r.map(([ok, t, x, l]) => h('li', { class: ok ? 'ok' : 'uw' }, h('span', { class: 'znak', role: 'img', 'aria-label': ok ? 'W porządku' : 'Do decyzji' }, ok ? '✓' : '!'), h('div', {}, h('b', {}, t), h('p', {}, x, l && h('a', { href: l }, ' Otwórz')))))) ),
+    sec('Wzorcowy tydzień', h('small', {}, 'Jasne tło to godziny pracy'), h('div', { class: 'przew' }, h('div', { class: 'wzor', style: `--h:${H}px;height:${(to - from) * H + 30}px` }, h('div', { class: 'osie' }, Array.from({ length: to - from }, (_, i) => h('span', { style: `top:${i * H + 30}px` }, String(from + i).padStart(2, '0')))), [1,2,3,4,5,6,7].map(d => h('div', { class: 'kol' }, h('b', {}, P.DNI_S[d - 1]), d < 6 && h('i', { style: `top:${(P.hm(p.start) / 60 - from) * H + 30}px;height:${Math.max(0, P.hm(p.end) - P.hm(p.start)) / 60 * H}px` }), p.commitments.filter(c => c.name && c.kind === 'tydzien' && c.days.includes(d)).map(c => h('span', { class: 'blok ' + c.cat + (+c.min < 40 ? ' niski' : ''), title: c.time + ' ' + c.name + ', ' + c.min + ' min, ' + P.CATS[c.cat], style: `top:${(P.hm(c.time) / 60 - from) * H + 30}px;height:${Math.max(18, c.min / 60 * H - 2)}px` }, c.name))))))),
+    h('div', { class: 'dwa rowne' }, sec('Czas według kategorii', h('small', {}, 'Średnio na tydzień'), timeBars(A.b.cats)),
+      sec('Rytm pracy', p.hoursProp && h('span', { class: 'prop' }, 'Propozycja', btn('Zatwierdź', () => { delete p.hoursProp; touch(k); render(); }, 'link')), h('div', { class: 'pola' }, [['start', 'Początek pracy', 'time'], ['end', 'Koniec pracy', 'time']].map(([f, l, t]) => h('label', { class: 'pyt' }, h('span', {}, l), inp(k, [f], { type: t, label: l, re: 1, live: () => delete p.hoursProp }))), [['planFrom', 'Plan dnia od godziny', 5, 11], ['planTo', 'Plan dnia do godziny', 15, 23]].map(([f, l, a, b]) => h('label', { class: 'pyt' }, h('span', {}, l), sel(k, [f], Object.fromEntries(Array.from({ length: b - a + 1 }, (_, i) => [a + i, a + i + ':00'])), { num: 1, label: l })))), ask(k, ['direction'], 'Kierunek na trzy lata: gdzie chcę być zawodowo i prywatnie?', '', 3))),
+    sec('Stałe zobowiązania', props > 0 && btn('Zatwierdź wszystkie propozycje (' + props + ')', () => { [...p.commitments, ...p.habits].forEach(x => delete x.prop); touch(k); render(); }, 'link'), h('ul', { class: 'zobow' }, p.commitments.map(c => h('li', {}, h('div', { class: 'rosn' }, inp(k, ['commitments', c.id, 'name'], { ph: 'Nazwa zobowiązania', label: 'Nazwa zobowiązania', class: 'nazwa' }), prop(k, c)), h('div', { class: 'zpola' }, sel(k, ['commitments', c.id, 'cat'], P.CATS, { label: 'Kategoria' }), sel(k, ['commitments', c.id, 'kind'], P.KINDS, { label: 'Częstotliwość' }), c.kind === 'tydzien' && dayPick(k, ['commitments', c.id, 'days']), inp(k, ['commitments', c.id, 'time'], { type: 'time', label: 'Godzina', re: 1 }), h('label', { class: 'min' }, inp(k, ['commitments', c.id, 'min'], { num: 1, label: 'Czas trwania w minutach' }), 'min')), del(k, ['commitments'], c.id, c.name)))),
+      h('div', { class: 'rzad' }, add(k, ['commitments'], () => ({ name: '', kind: 'tydzien', days: [1], time: '10:00', min: 60, cat: 'operacje' }), 'Dodaj zobowiązanie'), btn('Pobierz do kalendarza (.ics)', () => S.adapter.download('planer-zobowiazania.ics', P.ics(p, P.today()), 'text/calendar'), 'b cichy'))),
+    habitEditor(),
+    sec('Kopia danych', h('small', {}, 'Wszystkie lata w jednym pliku'), h('div', { class: 'rzad' }, btn('Pobierz kopię', async () => { await flush(); try { await S.adapter.download('planer-kopia-' + P.today() + '.json', JSON.stringify({ planer: 1, data: P.today(), docs: await S.adapter.exportAll() }), 'application/json'); } catch (e) { toast('Nie udało się pobrać kopii. Spróbuj ponownie.'); } }), filePick('Wczytaj kopię', 'b plik')))
+  ];
+}
+const filePick = (t, c) => h('label', { class: c }, t, h('input', { type: 'file', accept: '.json,application/json', onchange: e => restore(e.target) }));
+function emptyBox() {
+  const p = doc('profile'); if (p.commitments.length || p.habits.length) return null;
+  return h('div', { class: 'info start' }, h('p', {}, h('b', {}, 'Planer jest jeszcze pusty. '), 'Wczytaj plik z planem startowym albo dodaj własne zobowiązania i nawyki w Fundamencie.'),
+    h('div', { class: 'rzad' }, filePick('Wczytaj plan startowy', 'b plik glowny'), V.view !== 'fundament' && h('a', { class: 'b', href: '#fundament' }, 'Otwórz Fundament')));
+}
+async function restore(input) {
+  const f = input.files[0]; input.value = ''; if (!f) return;
+  let j; try { j = JSON.parse(await f.text()); } catch (e) {}
+  const ks = j && j.planer === 1 && j.docs && typeof j.docs === 'object' ? Object.keys(j.docs).filter(k => /^(profile|(year-\d{4})|(quarter-\d{4}-Q[1-4])|(month-\d{4}-\d\d)|(week-\d{4}-W\d\d)|(day-\d{4}-\d\d-\d\d))$/.test(k) && j.docs[k] && typeof j.docs[k] === 'object') : [];
+  if (!ks.length) return toast('Ten plik nie jest kopią planera.');
+  confirmBox('Wczytać kopię z ' + (j.data || 'pliku') + '?', 'Kopia zastąpi ' + pl(ks.length, 'kartę', 'karty', 'kart') + ' planera (dni, tygodnie, cele). Karty, których nie ma w kopii, pozostaną bez zmian.', 'Wczytaj kopię', async () => {
+    await Promise.all([...new Set(ks.map(P.keyYear))].map(y => loadYear(y))).catch(() => {});
+    ks.forEach(k => { const d = S.docs[k] || (doc(k), S.docs[k]); d.data = { ...P.make(k), ...j.docs[k] }; d.dirty = true; d.seq = (d.seq || 0) + 1; });
+    pendWrite(); status('zapis'); render(); await flush(); toast(S.status === 'ok' ? 'Wczytano kopię.' : 'Wczytano kopię. Zapis na serwerze zostanie ponowiony.');
+  });
+}
+
+/* ---------- Render ---------- */
+const VIEWS = { dzien: dayView, tydzien: weekView, miesiac: monthView, kwartal: quarterView, rok: yearView, nawyki: habitView, fundament: foundView };
+function render() {
+  const a = document.activeElement, id = a && a.id, pos = a && a.selectionStart, sy = scrollY, xs = [...document.querySelectorAll('.przew')].map(e => e.scrollLeft);
+  fits = [];
+  const out = VIEWS[V.view]();
+  $('#widok').replaceChildren(...[out].flat(9).filter(Boolean)); $('#widok').className = 'w-' + V.view;
+  $('#tasma').replaceChildren(ruler());
+  document.querySelectorAll('#menu a').forEach(e => { const on = e.dataset.v === V.view; e.href = hashOf(e.dataset.v, e.dataset.v === 'dzien' ? P.today() : V.d); on ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); });
+  const cur = $('#menu [aria-current]'), m = $('#menu'); if (cur) m.scrollLeft = cur.offsetLeft - m.clientWidth / 2 + cur.clientWidth / 2;
+  document.title = ($('h1') || {}).textContent + ' | Planer';
+  fits.forEach(f => f());
+  document.querySelectorAll('.przew').forEach((e, i) => { if (xs[i]) e.scrollLeft = xs[i]; });
+  window.scrollTo(0, sy);
+  const f = id && document.getElementById(id); if (f) { f.focus({ preventScroll: true }); try { if (pos !== null && f.type === 'text') f.setSelectionRange(pos, pos); } catch (e) {} }
+}
+let rs = 0; function renderSoon() { clearTimeout(rs); rs = setTimeout(render, 30); }
+
+async function start(adapter) {
+  S.adapter = adapter;
+  $('#menu').append(...TABS.map(([v, t]) => h('a', { 'data-v': v, href: '#' + v }, t)));
+  if (adapter.links) $('#konto').append(...adapter.links.map(([t, u]) => h('a', { href: u }, t)));
+  $('#stan').hidden = true;
+  addEventListener('hashchange', route);
+  let w = innerWidth; addEventListener('resize', () => { if ((w < 720) !== (innerWidth < 720)) renderSoon(); w = innerWidth; fits.forEach(f => f()); });
+  document.fonts && document.fonts.ready.then(() => fits.forEach(f => f()));
+  addEventListener('online', flush);
+  addEventListener('pagehide', () => { if (S.status !== 'ok') flush(); });
+  let seen = P.today(), lastSync = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'hidden') { if (S.status !== 'ok') flush(); return; }
+    if (S.status === 'login' || S.status === 'blad') return flush();
+    if (Date.now() - lastSync < 20000 || S.status !== 'ok') return; lastSync = Date.now();
+    try { await Promise.all([0, ...Object.keys(S.years).map(Number).filter(Boolean)].map(y => loadYear(y, true))); } catch (e) { return; }
+    const t = P.today(); if (V.view === 'dzien' && V.d === seen && t !== seen) { seen = t; return go('dzien', t); } seen = t; render();
+  });
+  await route();
+}
+window.PlanerApp = { start, _S: S, _V: V, flush };
+})();

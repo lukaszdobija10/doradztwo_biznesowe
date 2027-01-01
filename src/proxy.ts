@@ -20,7 +20,7 @@ export default auth((req) => {
     return NextResponse.redirect(new URL("/panel", req.nextUrl));
   }
 
-  if (!zalogowany && pathname.startsWith("/panel")) {
+  if (!zalogowany && pathname !== "/logowanie") {
     const ekranLogowania = new URL("/logowanie", req.nextUrl);
     // Po zalogowaniu wracamy tam, gdzie użytkownik chciał wejść.
     ekranLogowania.searchParams.set("powrot", `${pathname}${search}`);
@@ -31,7 +31,7 @@ export default auth((req) => {
 });
 
 export const config = {
-  // Tylko panel i logowanie. Auth.js ustawia cookies przy każdym żądaniu, które
+  // Tylko panel, planer i logowanie. Auth.js ustawia cookies przy każdym żądaniu, które
   // przez niego przechodzi, a odwiedzający stronę nie powinni ich dostawać.
-  matcher: ["/panel/:path*", "/logowanie"],
+  matcher: ["/panel/:path*", "/planer", "/logowanie"],
 };
