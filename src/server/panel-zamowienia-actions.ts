@@ -62,11 +62,21 @@ export async function zapiszNotatkeZamowienia(id: number, form: FormData) {
   odswiez();
 }
 
-/** Usuwa tylko nieopłacone zapytania i anulowane zamówienia, razem z danymi klienta. */
+/**
+ * Usuwa tylko nieopłacone zapytania, anulowane zamówienia i próby z trybu
+ * testowego Stripe, razem z danymi klienta.
+ */
 export async function usunZamowienie(id: number) {
   await wymagajUzytkownika();
   const { count } = await prisma.zamowienie.deleteMany({
-    where: { id, oplaconeO: null, OR: [{ rodzaj: "ZAPYTANIE" }, { status: "ANULOWANE" }] },
+    where: {
+      id,
+      OR: [
+        { oplaconeO: null, rodzaj: "ZAPYTANIE" },
+        { oplaconeO: null, status: "ANULOWANE" },
+        { stripeSesja: { startsWith: "cs_test_" } },
+      ],
+    },
   });
   odswiez();
   if (count) redirect("/panel/zamowienia");

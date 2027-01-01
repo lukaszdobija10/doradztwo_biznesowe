@@ -20,11 +20,14 @@ export default function WidokKoszyka({
   produkty,
   sposoby,
   regulamin,
+  test,
 }: {
   /** Produkty, które można teraz kupić. */
   produkty: Produkt[];
   sposoby: Sposob[];
   regulamin: string;
+  /** Klucze testowe Stripe; płatność online widzi wtedy tylko właściciel. */
+  test: boolean;
 }) {
   const [sposob, setSposob] = useState<Sposob>(sposoby[0]);
   const { slugi: zapisane, usun, wyczysc, gotowy } = useKoszyk();
@@ -95,6 +98,11 @@ export default function WidokKoszyka({
         </div>
       )}
       <div className="flex flex-col gap-6">
+        {test && !wyslane && (
+          <p className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            Tryb testowy Stripe. Płatność online widzisz tylko Ty, bo jesteś zalogowany do panelu.
+          </p>
+        )}
         {sposoby.length > 1 && !wyslane && (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-3 text-xl font-bold">Jak chcesz kupić?</legend>

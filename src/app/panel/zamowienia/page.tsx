@@ -27,7 +27,7 @@ export default async function Zamowienia({
     doObslugi(),
     wplatyZeSklepu(m.od, m.do),
   ]);
-  const wlaczone = sposoby();
+  const wlaczone = await sposoby();
 
   return (
     <div className="space-y-8">

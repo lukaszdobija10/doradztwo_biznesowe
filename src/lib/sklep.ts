@@ -1,6 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { maBaze } from "@/lib/prisma";
+import { pobierzUzytkownika } from "@/lib/sesja";
 
 export type Sposob = "zapytanie" | "przelew" | "online";
 
@@ -10,17 +11,25 @@ export type Sposob = "zapytanie" | "przelew" | "online";
  * Zapytanie działa zawsze. Zamówienie z obowiązkiem zapłaty wymaga bazy oraz
  * opublikowanego regulaminu (REGULAMIN_URL), a do tego numeru konta albo kluczy
  * Stripe. Brak czegokolwiek po prostu ukrywa daną opcję.
+ *
+ * Z kluczem testowym płatność online widzi tylko właściciel zalogowany do
+ * panelu, także przed publikacją regulaminu. Inaczej każdy mógłby „zapłacić”
+ * publiczną kartą testową Stripe i dostać prawdziwego e-booka.
  */
-export function sposoby(): Sposob[] {
+export async function sposoby(): Promise<Sposob[]> {
   const zakupy = maBaze() && Boolean(process.env.REGULAMIN_URL);
+  const stripeGotowy =
+    maBaze() && Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET);
+  const online = stripeGotowy && (trybTestowy() ? Boolean(await pobierzUzytkownika()) : zakupy);
   return [
-    ...(zakupy && process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET
-      ? (["online"] as const)
-      : []),
+    ...(online ? (["online"] as const) : []),
     ...(zakupy && process.env.PRZELEW_KONTO ? (["przelew"] as const) : []),
     "zapytanie",
   ];
 }
+
+/** Wszystko, co nie jest kluczem produkcyjnym, traktujemy jak test. */
+export const trybTestowy = () => !/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "");
 
 export const regulaminUrl = () => process.env.REGULAMIN_URL || "";
 

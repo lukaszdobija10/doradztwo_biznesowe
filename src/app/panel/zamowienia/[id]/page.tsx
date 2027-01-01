@@ -27,6 +27,7 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
   const z = /^\d{1,9}$/.test(id) ? await zamowienie(Number(id)) : null;
   if (!z) notFound();
 
+  const testowe = Boolean(z.stripeSesja?.startsWith("cs_test_"));
   const pliki = await plikiZamowienia(z);
   const numer = numerZamowienia(z.id);
   const zamkniete = z.status === "ZREALIZOWANE" || z.status === "ANULOWANE";
@@ -36,7 +37,7 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
     ["Faktura na", z.firma && (z.nip ? z.firma : `${z.firma} (osoba prywatna)`)],
     ["NIP", z.nip],
     ["Adres do faktury", z.adresFirmy],
-    ["Sposób", RODZAJ[z.rodzaj]],
+    ["Sposób", testowe ? `${RODZAJ[z.rodzaj]}, próba w trybie testowym` : RODZAJ[z.rodzaj]],
     ["Złożone", chwila(z.utworzone)],
     ["Opłacone", z.oplaconeO && chwila(z.oplaconeO)],
     ["Zrealizowane", z.zrealizowaneO && chwila(z.zrealizowaneO)],
@@ -84,7 +85,7 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
             </button>
           </form>
         )}
-        {!z.oplaconeO && (z.rodzaj === "ZAPYTANIE" || z.status === "ANULOWANE") && (
+        {(testowe || (!z.oplaconeO && (z.rodzaj === "ZAPYTANIE" || z.status === "ANULOWANE"))) && (
           <Usun akcja={usunZamowienie.bind(null, z.id)} nazwa={`${numer} z danymi klienta`} tekst="Usuń" />
         )}
       </div>

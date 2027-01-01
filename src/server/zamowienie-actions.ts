@@ -89,7 +89,7 @@ export async function zlozZamowienie(
   if (!wynik.success || bledy.cyfrowe) return blad("Sprawdź zaznaczone pola.", bledy);
 
   const { sposob, faktura, firma, nip, adresFirmy, wiadomosc, imie, email } = wynik.data;
-  if (!sposoby().includes(sposob)) return blad("Ten sposób płatności jest teraz niedostępny.");
+  if (!(await sposoby()).includes(sposob)) return blad("Ten sposób płatności jest teraz niedostępny.");
 
   let zamowienie;
   try {

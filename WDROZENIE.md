@@ -46,7 +46,10 @@ Koszyk sam pokazuje te sposoby, które są skonfigurowane. Zapytanie działa zaw
 - [ ] W Stripe: webhook `https://lukaszdobija.pl/api/stripe/webhook`, zdarzenia
       `checkout.session.completed` i `checkout.session.async_payment_succeeded`.
 - [ ] W Stripe włączone metody płatności: karta, BLIK.
-- [ ] Jedna próba w trybie testowym Stripe, potem klucze produkcyjne.
+- [ ] Jedna próba w trybie testowym Stripe, potem klucze produkcyjne. Z kluczem
+      testowym płatność online widzi tylko właściciel zalogowany do panelu,
+      `REGULAMIN_URL` nie jest wtedy potrzebny. Próbne zamówienie usuwa się w panelu.
+      Webhook produkcyjny ma osobny sekret.
 
 ### Wysyłka e-booków
 
