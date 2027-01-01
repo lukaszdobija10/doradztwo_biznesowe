@@ -3,9 +3,9 @@ import { Naglowek, Pas, Sekcja, Wezwanie, przycisk } from "@/components/ui";
 import { CRM_URL, TIP4ME_URL } from "@/lib/site";
 
 const opis =
-  "Dwa systemy, które rozwijam obok doradztwa: CRM dla mikroprzedsiębiorców i TIP4ME do napiwków online.";
+  "CRM dla mikroprzedsiębiorców, TIP4ME do napiwków online i bezpłatne karty do coachingu. Rozwijam je obok doradztwa.";
 
-export const metadata: Metadata = { title: "Narzędzia dla firm: CRM i TIP4ME", description: opis };
+export const metadata: Metadata = { title: "Narzędzia: CRM, TIP4ME i karty do coachingu", description: opis };
 
 const funkcjeCrm = [
   {
@@ -39,6 +39,12 @@ const krokiTip4me = [
   { tytul: "Wybiera", opis: "Wskazuje osobę i kwotę napiwku." },
   { tytul: "Płaci", opis: "Płaci telefonem." },
   { tytul: "Ocenia", opis: "Zostawia opinię o obsłudze." },
+];
+
+const trybyKart = [
+  { tytul: "Praca własna", opis: "Odpowiadasz sobie, najlepiej pisemnie. Nikt inny nie bierze udziału." },
+  { tytul: "Sesja 1:1", opis: "Prowadzisz rozmowę i notujesz, druga osoba odpowiada." },
+  { tytul: "Grupa", opis: "Telefon krąży, karty wskazują osobę, reszta słucha i może dopytać." },
 ];
 
 export default function Narzedzia() {
@@ -91,6 +97,28 @@ export default function Narzedzia() {
             </li>
           ))}
         </ol>
+      </Sekcja>
+
+      <Sekcja id="karty">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Naglowek>Karty do coachingu i autocoachingu</Naglowek>
+          {/* Zwykły odnośnik: karty to osobny dokument, poza układem strony. */}
+          <a href="/gra2027" className={przycisk.obrys}>
+            Otwórz karty
+          </a>
+        </div>
+        <p className="max-w-[720px] text-lg">
+          „Za nami, przed nami” to 60 pytań w 6 kategoriach. Na końcu zapisujesz plan z pierwszym
+          krokiem. Bezpłatnie i bez logowania, a odpowiedzi zostają w Twojej przeglądarce.
+        </p>
+        <ul className="grid gap-6 md:grid-cols-3">
+          {trybyKart.map((t) => (
+            <li key={t.tytul} className="flex flex-col gap-3 rounded-lg border border-line p-6">
+              <h3 className="text-xl font-bold">{t.tytul}</h3>
+              <p className="text-muted">{t.opis}</p>
+            </li>
+          ))}
+        </ul>
       </Sekcja>
 
       <Wezwanie tytul="Chcesz zobaczyć, jak to działa?" przyciskTekst="Umów rozmowę" href="/kontakt" />

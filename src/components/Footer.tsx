@@ -18,6 +18,7 @@ const kolumny = [
     linki: [
       ["CRM", "/narzedzia#crm"],
       ["TIP4ME", "/narzedzia#tip4me"],
+      ["Karty do coachingu", "/narzedzia#karty"],
     ],
   },
   {
