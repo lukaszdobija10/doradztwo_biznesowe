@@ -206,22 +206,65 @@ async function route() {
 }
 
 /* ---------- Linijka roku ---------- */
-function ruler() {
-  const narrow = innerWidth < 720, y = P.year(V.d), t = P.today(), q = P.quarter(V.d);
-  const days = narrow ? P.quarterDays(q) : P.yearDays(y), n = days.length, sc = scope(), path = { zw: '', wol: '', zam: '' };
-  days.forEach((s, i) => {
-    const d = getDay(s), H = s.endsWith('-01') ? 34 : P.dow(s) === 1 ? 20 : 12, k = d && d.closed ? 'zam' : P.isWork(s) ? 'zw' : 'wol';
-    path[k] += `M${i + .2} 40h.6v-${H}h-.6z`;
-  });
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${n} 40`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
-  for (const k in path) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', path[k]); p.setAttribute('class', k); svg.append(p); }
-  const pos = s => days.indexOf(s) / n * 100, a = sc && days.indexOf(sc[0] < days[0] ? days[0] : sc[0]), b = sc && days.indexOf(sc[1] > days[n - 1] ? days[n - 1] : sc[1]);
-  return h('div', { class: 'linijka', title: 'Kliknij dzień, aby go otworzyć', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); go('dzien', days[Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n)))]); } },
-    sc && a >= 0 && b >= 0 && V.view !== 'dzien' && h('i', { class: 'zakres', style: `left:${a / n * 100}%;width:${(b - a + 1) / n * 100}%` }), svg,
-    days.filter(s => s.endsWith('-01')).map(s => h('span', { style: 'left:' + pos(s) + '%' }, P.MIES_S[+s.slice(5, 7) - 1])),
-    days.includes(t) && h('b', { class: 'dzis', style: `left:${(days.indexOf(t) + .5) / n * 100}%`, title: 'Dziś' }),
-    V.view === 'dzien' && V.d !== t && h('b', { class: 'dzis inny', style: `left:${(days.indexOf(V.d) + .5) / n * 100}%` }));
+/* ---------- Pasek boczny ---------- */
+const IKONY = {
+  dzien: 'M12 4V2M12 22v-2M4 12H2M22 12h-2M6.3 6.3 4.9 4.9M19.1 19.1l-1.4-1.4M17.7 6.3l1.4-1.4M4.9 19.1l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  tydzien: 'M4 5h16v14H4zM9.3 5v14M14.7 5v14', miesiac: 'M4 6h16v14H4zM4 10.5h16M8 3.5V6M16 3.5V6',
+  kwartal: 'M11 4.5a8 8 0 1 0 8.5 8.5H11zM15 3.5a7 7 0 0 1 5.5 5.5H15z', rok: 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z',
+  wnioski: 'M6 3.5h13v17H6zM10 8.5h5M10 12.5h5M3.5 8h4M3.5 12h4M3.5 16h4', nawyki: 'M4 7l1.6 1.6L8.8 5.4M4 16.5l1.6 1.6 3.2-3.2M12.5 7.5H20M12.5 17H20',
+  fundament: 'M12 3.5 3.5 8l8.5 4.5L20.5 8zM3.5 12.2l8.5 4.5 8.5-4.5M3.5 16.2l8.5 4.5 8.5-4.5', menu: 'M4 7h16M4 12h16M4 17h16', pasek: 'M4 5h16v14H4zM9.5 5v14', wyjdz: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'
+};
+function ikona(n) {
+  const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'ik'); p.setAttribute('d', IKONY[n]); s.append(p); return s;
+}
+/* Kalendarz w pasku ma własny miesiąc: można go przeglądać bez zmiany otwartego widoku. */
+const C = { ym: '', za: '' };
+function miniCal() {
+  const cur = P.ym(V.d), t = P.today(), sc = scope();
+  if (C.za !== cur) C.ym = C.za = cur;
+  const move = n => { C.ym = P.addMonth(C.ym, n); $('#minikal').replaceChildren(...miniCal()); const b = $(n < 0 ? '#mk-w' : '#mk-d'); b && b.focus({ preventScroll: true }); };
+  const strz = (id, n, z, l) => h('button', { type: 'button', id, class: 'mkb', 'aria-label': l, onclick: () => move(n) }, z), weeks = [...new Set(P.monthDays(C.ym).map(P.week))];
+  return [
+    h('div', { class: 'mkg' }, h('a', { href: '#miesiac-' + C.ym }, cap(monthName(C.ym))), strz('mk-w', -1, '‹', 'Poprzedni miesiąc w kalendarzu'), strz('mk-d', 1, '›', 'Następny miesiąc w kalendarzu')),
+    h('div', { class: 'mks' }, h('span', { title: 'Numer tygodnia' }, 'T'), P.DNI_S.map(x => h('span', {}, x)),
+      weeks.map(w => [h('a', { class: 'nr', href: '#tydzien-' + w, 'aria-label': 'Tydzień ' + +w.slice(6), title: 'Otwórz tydzień ' + +w.slice(6) }, +w.slice(6)), P.weekDays(w).map(s => {
+        if (P.ym(s) !== C.ym) return h('i', { class: V.view === 'tydzien' && P.week(V.d) === w ? 'zak' : '' });
+        const hol = P.holiday(s), zam = (getDay(s) || {}).closed;
+        return h('a', { href: hashOf('dzien', s), title: hol || null, 'aria-current': s === t ? 'date' : null, 'aria-label': dateLong(s) + (hol ? ', ' + hol : '') + (zam ? ', dzień zamknięty' : ''),
+          class: [s === t && 'dzis', V.view === 'dzien' && s === V.d && 'wyb', V.view === 'tydzien' && s >= sc[0] && s <= sc[1] && 'zak', !P.isWork(s) && 'wol', zam && 'zam'].filter(Boolean).join(' ') }, h('b', {}, P.date(s).getDate()));
+      })]))
+  ];
+}
+function yearPick() {
+  const y = P.year(V.d), from = Math.min(2027, y), to = Math.max(P.year(P.today()), y, 2027) + 3;
+  const e = h('select', { id: 'rok-wybor', 'aria-label': 'Rok planera', onchange: () => {
+    const n = e.value + V.d.slice(4), d = P.iso(P.date(n)) === n ? n : e.value + '-02-28';
+    drawer(false); go(['wnioski', 'fundament'].includes(V.view) ? 'rok' : V.view, d);
+  } }, Array.from({ length: to - from + 1 }, (_, k) => h('option', { value: from + k }, from + k)));
+  e.value = y; return e;
+}
+function drawer(open) {
+  document.body.classList.toggle('menu-otwarte', open); const b = $('#dol button'); if (b) b.setAttribute('aria-expanded', String(open));
+  if (open) $('#menu a').focus({ preventScroll: true });
+}
+function fold(on) {
+  document.body.classList.toggle('waski', on); const b = $('#zwin'), t = on ? 'Rozwiń pasek' : 'Zwiń pasek'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-expanded', String(!on));
+  try { localStorage.setItem('ld-planer-pasek', on ? 'waski' : ''); } catch (e) {} fits.forEach(f => f());
+}
+function buildBar(links) {
+  const item = ([v, t]) => h('a', { 'data-v': v, href: '#' + v, title: t }, ikona(v), h('span', {}, t));
+  $('#menu').append(h('div', {}, TABS.slice(0, 5).map(item)), h('div', {}, TABS.slice(5).map(item)));
+  $('#konto').append(...(links || []).map(([t, u]) => h('a', { href: u, title: t }, ikona('wyjdz'), h('span', {}, t))), h('button', { type: 'button', id: 'zwin', onclick: () => fold(!document.body.classList.contains('waski')) }, ikona('pasek')));
+  $('#dol').append(...TABS.filter(([v]) => ['dzien', 'tydzien', 'miesiac', 'wnioski'].includes(v)).map(item), h('button', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'pasek', onclick: () => drawer(!document.body.classList.contains('menu-otwarte')) }, ikona('menu'), h('span', {}, 'Menu')));
+  $('#pasek').addEventListener('click', e => { if (e.target.closest('a')) drawer(false); });
+  $('#zaslona').addEventListener('click', () => drawer(false));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-otwarte')) { drawer(false); $('#dol button').focus(); } });
+  let w = ''; try { w = localStorage.getItem('ld-planer-pasek'); } catch (e) {} fold(w === 'waski');
+}
+function renderBar() {
+  document.querySelectorAll('#menu a,#dol a').forEach(e => { const on = e.dataset.v === V.view; e.href = hashOf(e.dataset.v, e.dataset.v === 'dzien' ? P.today() : V.d); on ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); });
+  $('#rokwyb').replaceChildren(yearPick()); $('#minikal').replaceChildren(...miniCal());
 }
 
 /* ---------- Nagłówek widoku i kaskada ---------- */
@@ -502,9 +545,7 @@ function render() {
   fits = [];
   const out = VIEWS[V.view]();
   $('#widok').replaceChildren(...[out].flat(9).filter(Boolean)); $('#widok').className = 'w-' + V.view;
-  $('#tasma').replaceChildren(ruler());
-  document.querySelectorAll('#menu a').forEach(e => { const on = e.dataset.v === V.view; e.href = hashOf(e.dataset.v, e.dataset.v === 'dzien' ? P.today() : V.d); on ? e.setAttribute('aria-current', 'page') : e.removeAttribute('aria-current'); });
-  const cur = $('#menu [aria-current]'), m = $('#menu'); if (cur) m.scrollLeft = cur.offsetLeft - m.clientWidth / 2 + cur.clientWidth / 2;
+  renderBar();
   document.title = ($('h1') || {}).textContent + ' | Planer';
   fits.forEach(f => f());
   document.querySelectorAll('.przew').forEach((e, i) => { if (xs[i]) e.scrollLeft = xs[i]; });
@@ -515,11 +556,10 @@ let rs = 0; function renderSoon() { clearTimeout(rs); rs = setTimeout(render, 30
 
 async function start(adapter) {
   S.adapter = adapter;
-  $('#menu').append(...TABS.map(([v, t]) => h('a', { 'data-v': v, href: '#' + v }, t)));
-  if (adapter.links) $('#konto').append(...adapter.links.map(([t, u]) => h('a', { href: u }, t)));
+  buildBar(adapter.links);
   $('#stan').hidden = true;
   addEventListener('hashchange', route);
-  let w = innerWidth; addEventListener('resize', () => { if ((w < 720) !== (innerWidth < 720)) renderSoon(); w = innerWidth; fits.forEach(f => f()); });
+  addEventListener('resize', () => fits.forEach(f => f()));
   document.fonts && document.fonts.ready.then(() => fits.forEach(f => f()));
   addEventListener('online', flush);
   addEventListener('pagehide', () => { if (S.status !== 'ok') flush(); });
