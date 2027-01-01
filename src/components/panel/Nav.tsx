@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const ZAKLADKI = [
   ["Zamówienia", "/panel/zamowienia"],
   ["Produkty", "/panel/produkty"],
+  ["Wiadomości", "/panel/wiadomosci"],
 ];
 
 export default function Nav() {

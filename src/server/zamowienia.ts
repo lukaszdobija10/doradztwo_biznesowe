@@ -9,8 +9,9 @@ import { wyslijDoKlienta, wyslijDoMnie } from "@/lib/mail";
 import { brutto, type Produkt } from "@/lib/oferta";
 import { prisma } from "@/lib/prisma";
 import { adresStrony, daneDoPrzelewu, numerZamowienia, regulaminUrl, stripe } from "@/lib/sklep";
-import { kontakt } from "@/lib/site";
+import { zgodaEbook, type Blok } from "@/lib/wiadomosci";
 import { plikiProduktow, trescPliku, type OpisPliku } from "@/server/pliki";
+import { mailDoKlienta } from "@/server/wiadomosci";
 
 export type NoweZamowienie = {
   rodzaj: RodzajZamowienia;
@@ -74,10 +75,24 @@ const listaPozycji = (z: PelneZamowienie) => [
 
 const daneFaktury = (z: PelneZamowienie) =>
   z.firma
-    ? [`Faktura: ${z.firma}${z.nip ? `, NIP ${z.nip}` : " (osoba prywatna)"}, ${z.adresFirmy ?? ""}`]
-    : ["Faktura: klient nie prosił"];
+    ? [`Faktura: ${z.firma}, NIP ${z.nip}, ${z.adresFirmy}`]
+    : ["Kupujący: osoba prywatna"];
 
-const PODPIS = ["", "Łukasz Dobija", `tel. ${kontakt.telefon}`];
+const blokPozycji = (z: PelneZamowienie): Blok => ({
+  typ: "pozycje",
+  pozycje: z.pozycje.map((p) => [p.nazwa, zlGr(p.bruttoGr)]),
+  razem: zlGr(z.bruttoGr),
+  netto: zlGr(z.nettoGr),
+});
+
+const blokStatusu = (z: PelneZamowienie): Blok => ({
+  typ: "przycisk",
+  tekst: "Zobacz zamówienie",
+  href: adresZamowienia(z),
+});
+
+const blokRegulaminu = (): Blok[] =>
+  regulaminUrl() ? [{ typ: "uwaga", tresc: `Regulamin: ${regulaminUrl()}` }] : [];
 
 /** Potwierdzenie dla klienta i powiadomienie dla właściciela. */
 export async function powiadomONowym(z: PelneZamowienie) {
@@ -87,26 +102,23 @@ export async function powiadomONowym(z: PelneZamowienie) {
   await Promise.all([
     wyslijDoKlienta({
       do: z.email,
-      temat: `Zamówienie ${numer}`,
-      tresc: [
-        `Dziękuję za zamówienie ${numer}.`,
-        "",
-        ...listaPozycji(z),
-        "",
-        ...(z.rodzaj === "PRZELEW"
-          ? [
-              "Dane do przelewu:",
-              `Odbiorca: ${przelew.odbiorca}`,
-              `Numer konta: ${przelew.konto}`,
-              `Kwota: ${zlGr(z.bruttoGr)}`,
-              `Tytuł: ${przelew.tytul}`,
-            ]
-          : ["Płatność online dokończysz na stronie zamówienia."]),
-        "",
-        `Status zamówienia: ${adresZamowienia(z)}`,
-        ...(regulaminUrl() ? [`Regulamin: ${regulaminUrl()}`] : []),
-        ...PODPIS,
-      ].join("\n"),
+      ...(await mailDoKlienta("zamowienie", { imie: z.imie, numer }, [
+        blokPozycji(z),
+        z.rodzaj === "PRZELEW"
+          ? {
+              typ: "dane",
+              tytul: "Dane do przelewu",
+              pary: [
+                ["Odbiorca", przelew.odbiorca],
+                ["Numer konta", przelew.konto],
+                ["Kwota", zlGr(z.bruttoGr)],
+                ["Tytuł", przelew.tytul],
+              ],
+            }
+          : { typ: "tekst", tresc: "Płatność online dokończysz na stronie zamówienia." },
+        blokStatusu(z),
+        ...blokRegulaminu(),
+      ])),
     }),
     wyslijDoMnie({
       temat: `Nowe zamówienie ${numer}: ${z.imie}`,
@@ -167,22 +179,27 @@ export async function wyslijEbooki(
     const reszta = z.pozycje.length > pliki.length;
     wyslane = await wyslijDoKlienta({
       do: z.email,
-      temat: `Twój e-book: ${nazwy.join(", ")}`,
-      tresc: [
-        `Płatność za zamówienie ${numerZamowienia(id)} dotarła. Dziękuję.`,
-        "",
-        lekkie ? "E-book jest w załączniku. Możesz go też pobrać tutaj:" : "E-book pobierzesz tutaj:",
-        ...pliki.map((p) => `${adresZamowienia(z)}/plik/${p.slug}`),
-        "",
-        ...(reszta ? ["W sprawie pozostałych pozycji odezwę się osobno.", ""] : []),
-        ...listaPozycji(z),
-        "",
-        `Potwierdzenie zgody z ${chwila(z.cyfroweO!)}: e-book dostarczam na Twoje życzenie przed upływem 14 dni, dlatego prawo odstąpienia od umowy już nie przysługuje.`,
-        ...(regulaminUrl() ? [`Regulamin: ${regulaminUrl()}`] : []),
-        "",
-        "E-book jest dla Ciebie. Proszę, nie udostępniaj go dalej.",
-        ...PODPIS,
-      ].join("\n"),
+      ...(await mailDoKlienta(
+        "ebook",
+        { imie: z.imie, numer: numerZamowienia(id), ebook: nazwy.join(", ") },
+        [
+          {
+            typ: "tekst",
+            tresc: lekkie ? "E-book jest w załączniku. Możesz go też pobrać tutaj:" : "E-book pobierzesz tutaj:",
+          },
+          ...pliki.map(
+            (p): Blok => ({
+              typ: "przycisk",
+              tekst: `Pobierz: ${z.pozycje.find((x) => x.slug === p.slug)?.nazwa ?? "e-book"}`,
+              href: `${adresZamowienia(z)}/plik/${p.slug}`,
+            }),
+          ),
+          ...(reszta ? [{ typ: "tekst" as const, tresc: "W sprawie pozostałych pozycji odezwę się osobno." }] : []),
+          blokPozycji(z),
+          { typ: "uwaga", tresc: zgodaEbook(chwila(z.cyfroweO!)) },
+          ...blokRegulaminu(),
+        ],
+      )),
       zalaczniki: lekkie
         ? await Promise.all(pliki.map(async (p) => ({ nazwa: p.nazwa, tresc: await trescPliku(p) })))
         : undefined,
@@ -232,17 +249,7 @@ export async function oznaczOplacone(id: number, platnosc?: string): Promise<boo
     wysylka === "brak" &&
       wyslijDoKlienta({
         do: z.email,
-        temat: `Zamówienie ${numer}: płatność dotarła`,
-        tresc: [
-          `Płatność za zamówienie ${numer} dotarła. Dziękuję.`,
-          "",
-          ...listaPozycji(z),
-          "",
-          "E-booki wysyłam na ten adres e-mail. W sprawie terminu szkolenia odezwę się osobno.",
-          "",
-          `Status zamówienia: ${adresZamowienia(z)}`,
-          ...PODPIS,
-        ].join("\n"),
+        ...(await mailDoKlienta("platnosc", { imie: z.imie, numer }, [blokPozycji(z), blokStatusu(z)])),
       }),
     wyslijDoMnie({
       temat: `Opłacone zamówienie ${numer}: ${z.imie}`,

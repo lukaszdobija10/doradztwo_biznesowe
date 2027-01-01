@@ -385,3 +385,13 @@ model PozycjaDomowa {
 
   @@index([wlascicielId, lista])
 }
+
+/// Własna treść maili do klientów. Brak wiersza oznacza treść domyślną
+/// z `src/lib/wiadomosci.ts`. Wiersz `podpis` używa tylko pola `wstep`.
+model Wiadomosc {
+  klucz       String   @id @db.VarChar(50)
+  temat       String   @db.VarChar(200)
+  wstep       String   @db.Text
+  zakonczenie String   @db.Text
+  zmieniona   DateTime @default(now()) @updatedAt
+}

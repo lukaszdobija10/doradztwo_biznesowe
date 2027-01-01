@@ -37,7 +37,7 @@ function poprawnyNip(nip: string) {
 const schemat = z
   .object({
     sposob: z.enum(["przelew", "online"]),
-    faktura: z.enum(["", "firma", "prywatna"]),
+    kupujacy: z.enum(["prywatnie", "firma"]),
     imie: z.string().trim().min(1, "Podaj imię i nazwisko.").max(100, "Imię jest za długie."),
     email: z.string().trim().toLowerCase().max(200).pipe(z.email("Podaj poprawny adres e-mail.")),
     firma: z.string().trim().max(200, "Nazwa jest za długa."),
@@ -51,11 +51,11 @@ const schemat = z
     cyfrowe: z.string(),
   })
   .superRefine((d, ctx) => {
-    if (d.faktura === "firma" && !d.firma)
+    if (d.kupujacy === "firma" && !d.firma)
       ctx.addIssue({ code: "custom", path: ["firma"], message: "Podaj nazwę firmy do faktury." });
-    if (d.faktura === "firma" && !d.nip)
+    if (d.kupujacy === "firma" && !d.nip)
       ctx.addIssue({ code: "custom", path: ["nip"], message: "Podaj NIP do faktury." });
-    if (d.faktura && !d.adresFirmy)
+    if (d.kupujacy === "firma" && !d.adresFirmy)
       ctx.addIssue({ code: "custom", path: ["adresFirmy"], message: "Podaj adres do faktury." });
   });
 
@@ -85,7 +85,7 @@ export async function zlozZamowienie(
     return blad("Od razu kupisz tylko e-booki. W sprawie usług wyślij zapytanie.");
   }
 
-  const wynik = schemat.safeParse({ ...dane, sposob: pole("sposob"), faktura: pole("faktura") });
+  const wynik = schemat.safeParse({ ...dane, sposob: pole("sposob"), kupujacy: pole("kupujacy") });
   const bledy: StanZamowienia["bledy"] = {};
   if (!wynik.success) for (const b of wynik.error.issues) bledy[b.path[0] as Pole] ??= b.message;
   if (produkty.some((p) => p.kategoria === "ebooki") && dane.cyfrowe !== "tak") {
@@ -93,7 +93,7 @@ export async function zlozZamowienie(
   }
   if (!wynik.success || bledy.cyfrowe) return blad("Sprawdź zaznaczone pola.", bledy);
 
-  const { sposob, faktura, firma, nip, adresFirmy, wiadomosc, imie, email } = wynik.data;
+  const { sposob, kupujacy, firma, nip, adresFirmy, wiadomosc, imie, email } = wynik.data;
   if (!(await sposoby()).includes(sposob)) return blad("Ten sposób płatności jest teraz niedostępny.");
 
   let zamowienie;
@@ -102,10 +102,8 @@ export async function zlozZamowienie(
       rodzaj: sposob === "online" ? "ONLINE" : "PRZELEW",
       imie,
       email,
-      // Faktura dla osoby prywatnej: imię i nazwisko z zamówienia, bez NIP-u.
-      firma: faktura === "firma" ? firma : faktura === "prywatna" ? imie : undefined,
-      nip: faktura === "firma" ? nip : undefined,
-      adresFirmy: faktura ? adresFirmy : undefined,
+      // Osoba prywatna nie podaje danych do faktury.
+      ...(kupujacy === "firma" && { firma, nip, adresFirmy }),
       wiadomosc: wiadomosc || undefined,
       zgodaCyfrowa: dane.cyfrowe === "tak",
       produkty,

@@ -22,7 +22,7 @@ export const TIP4ME_URL = "https://www.tip4me.pl";
 export const nawigacja = [
   { label: "O mnie", href: "/o-mnie" },
   { label: "Sklep", href: "/sklep" },
-  { label: "CRM i TIP4ME", href: "/narzedzia" },
+  { label: "Narzędzia dla firm", href: "/narzedzia" },
   { label: "Kontakt", href: "/kontakt" },
 ];
 

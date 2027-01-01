@@ -5,7 +5,7 @@ import { CRM_URL, TIP4ME_URL } from "@/lib/site";
 const opis =
   "Dwa systemy, które rozwijam obok doradztwa: CRM dla mikroprzedsiębiorców i TIP4ME do napiwków online.";
 
-export const metadata: Metadata = { title: "CRM i TIP4ME", description: opis };
+export const metadata: Metadata = { title: "Narzędzia dla firm: CRM i TIP4ME", description: opis };
 
 const funkcjeCrm = [
   {

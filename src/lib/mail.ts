@@ -5,6 +5,8 @@ import { kontakt } from "@/lib/site";
 type Mail = {
   temat: string;
   tresc: string;
+  /** Wersja graficzna; `tresc` zostaje dla prostych programów pocztowych. */
+  html?: string;
   zalaczniki?: { nazwa: string; tresc: Buffer }[];
 };
 
@@ -37,6 +39,7 @@ async function wyslij(mail: Mail & { do: string; odpowiedzDo?: string }): Promis
         replyTo: mail.odpowiedzDo,
         subject: mail.temat,
         text: mail.tresc,
+        html: mail.html,
         attachments: mail.zalaczniki?.map((z) => ({
           filename: z.nazwa,
           content: z.tresc,

@@ -141,6 +141,7 @@ export default function WidokKoszyka({
             cta="Wyślij zapytanie"
             produkty={slugi}
             wiadomoscWymagana={false}
+            wariant="jasny"
             poWyslaniu={() => {
               setWyslane(true);
               wyczysc();

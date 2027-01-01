@@ -34,7 +34,8 @@ export default async function Zamowienie({ params }: { params: Promise<{ id: str
   const dane: [string, React.ReactNode][] = [
     ["Klient", z.imie],
     ["E-mail", <a key="e" className="underline" href={`mailto:${z.email}?subject=${encodeURIComponent(numer)}`}>{z.email}</a>],
-    ["Faktura na", z.firma && (z.nip ? z.firma : `${z.firma} (osoba prywatna)`)],
+    ["Kupujący", z.rodzaj !== "ZAPYTANIE" && (z.firma ? "firma" : "osoba prywatna")],
+    ["Faktura na", z.firma],
     ["NIP", z.nip],
     ["Adres do faktury", z.adresFirmy],
     ["Sposób", testowe ? `${RODZAJ[z.rodzaj]}, próba w trybie testowym` : RODZAJ[z.rodzaj]],

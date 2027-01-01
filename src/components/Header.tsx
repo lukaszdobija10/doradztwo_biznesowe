@@ -21,7 +21,7 @@ export default function Header() {
         <Link
           href="/"
           onClick={zamknij}
-          className="inline-flex min-h-11 items-center text-base font-bold sm:text-xl"
+          className="inline-flex min-h-11 items-center text-base font-bold sm:text-xl lg:max-xl:text-lg"
         >
           {kontakt.firma}
         </Link>
@@ -41,7 +41,7 @@ export default function Header() {
           aria-label="Główna"
           className={`${
             otwarte ? "flex" : "hidden"
-          } w-full flex-col items-start gap-x-6 gap-y-1 lg:flex lg:w-auto lg:flex-row lg:items-center`}
+          } w-full flex-col items-start gap-x-4 xl:gap-x-6 gap-y-1 lg:flex lg:w-auto lg:flex-row lg:items-center`}
         >
           {nawigacja.map((n) => {
             const aktywny = pathname.startsWith(n.href);

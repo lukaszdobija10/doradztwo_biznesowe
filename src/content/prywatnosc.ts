@@ -26,7 +26,7 @@ export const prywatnosc: Dokument = {
             "art. 6 ust. 1 lit. b i c",
           ],
           [
-            "Prosisz o fakturę",
+            "Wystawiam fakturę",
             "imię i nazwisko lub nazwa firmy, NIP, adres",
             "obowiązki podatkowe i rachunkowe",
             "art. 6 ust. 1 lit. c",

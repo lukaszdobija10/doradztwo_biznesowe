@@ -33,7 +33,7 @@ export const regulamin: Dokument = {
       tytul: "4. Zawarcie umowy",
       punkty: [
         "E-book Klient może kupić od razu, składając zamówienie z płatnością online lub przelewem, albo wysłać zapytanie. Usługę zamawia się przez zapytanie.",
-        "**Zamówienie.** Klient wybiera sposób płatności, podaje imię i nazwisko, adres e-mail i, jeśli potrzebuje faktury, dane do niej, akceptuje regulamin, a potem naciska przycisk „Zamawiam z obowiązkiem zapłaty”. Do tego momentu może zmienić dane i zawartość koszyka.",
+        "**Zamówienie.** Klient wybiera sposób płatności, podaje imię i nazwisko, adres e-mail, a przy zakupie na firmę także dane do faktury, akceptuje regulamin, a potem naciska przycisk „Zamawiam z obowiązkiem zapłaty”. Do tego momentu może zmienić dane i zawartość koszyka.",
         "Umowa zostaje zawarta, gdy Klient otrzyma e-mail z potwierdzeniem zamówienia.",
         "**Zapytanie.** Wysłanie zapytania nie zobowiązuje do zapłaty. Sprzedawca odpowiada e-mailem w ciągu jednego dnia roboczego. Podaje przedmiot umowy, łączną cenę, sposób i termin płatności, termin realizacji, zasady zmiany terminu Usługi oraz ten regulamin. Umowa zostaje zawarta, gdy Klient potwierdzi zamówienie e-mailem po otrzymaniu tych informacji.",
       ],

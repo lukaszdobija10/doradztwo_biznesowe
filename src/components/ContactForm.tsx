@@ -5,14 +5,29 @@ import { przycisk } from "@/components/ui";
 import { wyslijZapytanie, type StanFormularza } from "@/server/zapytanie-actions";
 
 const POCZATEK: StanFormularza = { status: "nowy" };
-export const POLE =
-  "w-full rounded-[10px] border border-[#6b7a74] bg-lime-ink px-4 py-3.5 text-white placeholder:text-sage aria-invalid:border-[#ff9b8a]";
+
+const POLE = "w-full rounded-[10px] border px-4 py-3.5";
+/** Ciemny na ciemnym tle (Kontakt), jasny w koszyku, spójny z resztą zakupu. */
+export const STYL = {
+  ciemny: {
+    ramka: "rounded-lg border border-[#3d3d3d] bg-[#101a16] p-6 text-white",
+    pole: `${POLE} border-[#6b7a74] bg-lime-ink text-white placeholder:text-sage aria-invalid:border-[#ff9b8a]`,
+    blad: "text-[#ff9b8a]",
+  },
+  jasny: {
+    ramka: "rounded-lg border border-line bg-panel p-6 text-ink",
+    pole: `${POLE} border-[#85898c] bg-white text-ink placeholder:text-muted aria-invalid:border-[#b3261e]`,
+    blad: "text-[#b3261e]",
+  },
+};
+export type Wariant = keyof typeof STYL;
 
 export default function ContactForm({
   cta = "Wyślij wiadomość",
   temat,
   produkty,
   wiadomoscWymagana = true,
+  wariant = "ciemny",
   poWyslaniu,
 }: {
   cta?: string;
@@ -21,6 +36,7 @@ export default function ContactForm({
   /** Slugi z koszyka. */
   produkty?: string[];
   wiadomoscWymagana?: boolean;
+  wariant?: Wariant;
   poWyslaniu?: () => void;
 }) {
   const [stan, akcja, trwa] = useActionState(wyslijZapytanie, POCZATEK);
@@ -35,7 +51,7 @@ export default function ContactForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wyslane]);
 
-  const ramka = "rounded-lg border border-[#3d3d3d] bg-[#101a16] p-6 text-white";
+  const { ramka, pole, blad } = STYL[wariant];
 
   if (wyslane) {
     return (
@@ -69,7 +85,7 @@ export default function ContactForm({
         </label>
       </div>
 
-      <Pole id="imie" etykieta="Twoje imię" blad={bledy.imie}>
+      <Pole id="imie" etykieta="Twoje imię" wariant={wariant} blad={bledy.imie}>
         <input
           id="imie"
           name="imie"
@@ -80,10 +96,10 @@ export default function ContactForm({
           placeholder="Jan Kowalski"
           aria-invalid={Boolean(bledy.imie)}
           aria-describedby={bledy.imie ? "imie-blad" : undefined}
-          className={POLE}
+          className={pole}
         />
       </Pole>
-      <Pole id="email" etykieta="Twój adres e-mail" blad={bledy.email}>
+      <Pole id="email" etykieta="Twój adres e-mail" wariant={wariant} blad={bledy.email}>
         <input
           id="email"
           name="email"
@@ -95,12 +111,13 @@ export default function ContactForm({
           placeholder="jan.kowalski@gmail.com"
           aria-invalid={Boolean(bledy.email)}
           aria-describedby={bledy.email ? "email-blad" : undefined}
-          className={POLE}
+          className={pole}
         />
       </Pole>
       <Pole
         id="wiadomosc"
         etykieta={wiadomoscWymagana ? "Wiadomość" : "Wiadomość (opcjonalnie)"}
+        wariant={wariant}
         blad={bledy.wiadomosc}
       >
         <textarea
@@ -113,12 +130,12 @@ export default function ContactForm({
           placeholder="Opowiedz o swoim problemie"
           aria-invalid={Boolean(bledy.wiadomosc)}
           aria-describedby={bledy.wiadomosc ? "wiadomosc-blad" : undefined}
-          className={POLE}
+          className={pole}
         />
       </Pole>
 
       {stan.komunikat && (
-        <p role="alert" className="text-[#ff9b8a]">
+        <p role="alert" className={blad}>
           {stan.komunikat}
         </p>
       )}
@@ -138,11 +155,13 @@ export function Pole({
   id,
   etykieta,
   blad,
+  wariant,
   children,
 }: {
   id: string;
   etykieta: string;
   blad?: string;
+  wariant: Wariant;
   children: React.ReactNode;
 }) {
   return (
@@ -150,7 +169,7 @@ export function Pole({
       <label htmlFor={id}>{etykieta}</label>
       {children}
       {blad && (
-        <p id={`${id}-blad`} className="text-sm text-[#ff9b8a]">
+        <p id={`${id}-blad`} className={`text-sm ${STYL[wariant].blad}`}>
           {blad}
         </p>
       )}

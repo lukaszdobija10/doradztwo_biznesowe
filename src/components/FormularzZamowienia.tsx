@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { POLE, Pole } from "@/components/ContactForm";
+import { Pole, STYL } from "@/components/ContactForm";
 import { przycisk } from "@/components/ui";
 import { zlozZamowienie, type StanZamowienia } from "@/server/zamowienie-actions";
 
 const POCZATEK: StanZamowienia = { status: "nowy" };
+const { ramka, pole: POLE, blad: BLAD } = STYL.jasny;
 
 export default function FormularzZamowienia({
   sposob,
@@ -21,7 +22,7 @@ export default function FormularzZamowienia({
   poZlozeniu: () => void;
 }) {
   const [stan, akcja, trwa] = useActionState(zlozZamowienie, POCZATEK);
-  const [faktura, setFaktura] = useState<"" | "firma" | "prywatna">("");
+  const [kupujacy, setKupujacy] = useState<"prywatnie" | "firma">("prywatnie");
   const przeniesione = useRef(false);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function FormularzZamowienia({
     etykieta: string,
     opcje: React.ComponentProps<"input"> = {},
   ) => (
-    <Pole id={id} etykieta={etykieta} blad={bledy[id]}>
+    <Pole id={id} etykieta={etykieta} wariant="jasny" blad={bledy[id]}>
       <input
         id={id}
         name={id}
@@ -64,12 +65,12 @@ export default function FormularzZamowienia({
           required
           defaultChecked={dane?.[id] === "tak"}
           aria-describedby={bledy[id] ? `${id}-blad` : undefined}
-          className="mt-1 size-5 shrink-0 accent-lime"
+          className="mt-1 size-5 shrink-0 accent-ink"
         />
         <span className="text-sm leading-relaxed">{tresc}</span>
       </label>
       {bledy[id] && (
-        <p id={`${id}-blad`} className="mt-1 text-sm text-[#ff9b8a]">
+        <p id={`${id}-blad`} className={`mt-1 text-sm ${BLAD}`}>
           {bledy[id]}
         </p>
       )}
@@ -79,7 +80,7 @@ export default function FormularzZamowienia({
   return (
     <form
       action={akcja}
-      className="flex flex-col gap-5 rounded-lg border border-[#3d3d3d] bg-[#101a16] p-6 text-white"
+      className={`${ramka} flex flex-col gap-5`}
     >
       <input type="hidden" name="produkty" value={produkty.join(",")} />
       <input type="hidden" name="sposob" value={sposob} />
@@ -100,43 +101,41 @@ export default function FormularzZamowienia({
       })}
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1">Faktura</legend>
+        <legend className="mb-1">Kupuję jako</legend>
         {(
           [
-            ["", "Nie potrzebuję"],
-            ["firma", "Na firmę"],
-            ["prywatna", "Na osobę prywatną"],
+            ["prywatnie", "Osoba prywatna"],
+            ["firma", "Firma, z fakturą"],
           ] as const
         ).map(([wartosc, nazwa]) => (
           <label key={wartosc} className="flex min-h-11 cursor-pointer items-center gap-3">
             <input
               type="radio"
-              name="faktura"
+              name="kupujacy"
               value={wartosc}
               // Nie `checked`: po błędzie przeglądarka czyści formularz do wartości
               // domyślnych, więc wybór musi być właśnie nią.
-              defaultChecked={faktura === wartosc}
-              onChange={() => setFaktura(wartosc)}
-              className="size-5 accent-lime"
+              defaultChecked={kupujacy === wartosc}
+              onChange={() => setKupujacy(wartosc)}
+              className="size-5 accent-ink"
             />
             {nazwa}
           </label>
         ))}
       </fieldset>
-      {faktura === "firma" && (
+      {kupujacy === "firma" && (
         <>
           {pole("firma", "Nazwa firmy", { required: true, maxLength: 200, autoComplete: "organization" })}
           {pole("nip", "NIP", { required: true, maxLength: 20, inputMode: "numeric" })}
+          {pole("adresFirmy", "Adres do faktury (ulica, kod, miejscowość)", {
+            required: true,
+            maxLength: 300,
+            autoComplete: "street-address",
+          })}
         </>
       )}
-      {faktura &&
-        pole("adresFirmy", "Adres do faktury (ulica, kod, miejscowość)", {
-          required: true,
-          maxLength: 300,
-          autoComplete: "street-address",
-        })}
 
-      <Pole id="wiadomosc" etykieta="Uwagi (opcjonalnie)" blad={bledy.wiadomosc}>
+      <Pole id="wiadomosc" etykieta="Uwagi (opcjonalnie)" wariant="jasny" blad={bledy.wiadomosc}>
         <textarea
           id="wiadomosc"
           name="wiadomosc"
@@ -168,7 +167,7 @@ export default function FormularzZamowienia({
         )}
 
       {stan.komunikat && (
-        <p role="alert" className="text-[#ff9b8a]">
+        <p role="alert" className={BLAD}>
           {stan.komunikat}
         </p>
       )}
