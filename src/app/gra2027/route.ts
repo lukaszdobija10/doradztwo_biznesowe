@@ -27,10 +27,10 @@ const OPIS = "Karty do coachingu i autocoachingu: 60 pytań, praca własna, sesj
 const TRESC = `<header id="top"><img src="/gra2027/logo.png" alt="Łukasz Dobija, doradztwo biznesowe"></header>
 <main id="m">
 <div id="v-start">
-<section><div class="tyt"><div><h1>Za nami,<br>przed nami</h1></div>
-<svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#5e6266" stroke-width="2"><path d="M60 1v21M5 47h110"/></g><g fill="none" stroke="#8fa39b" stroke-width="2"><path d="M57 47 37 76M63 47l20 29"/><rect x="4" y="22" width="112" height="54" rx="16"/></g><path d="M60 53v5M60 64v8" stroke="#aadb17" stroke-width="2.5"/></svg></div>
-<p class="wst">60 pytań do coachingu i autocoachingu, w 6 kategoriach.</p>
-<h2>Jak pracujesz?</h2><div class="three" id="o-mode"></div><p class="s" id="mode-t" style="margin-top:8px"></p>
+<div class="pas"><div class="tyt"><div><h1>Za nami,<br>przed nami</h1></div>
+<svg viewBox="0 0 120 80" aria-hidden="true"><g fill="none" stroke="#5e6266" stroke-width="2"><path d="M60 1v21M5 47h110"/></g><g fill="none" stroke="#a3b5ae" stroke-width="2"><path d="M57 47 37 76M63 47l20 29"/><rect x="4" y="22" width="112" height="54" rx="16"/></g><path d="M60 53v5M60 64v8" stroke="#aadb17" stroke-width="2.5"/></svg></div>
+<p class="wst">60 pytań do coachingu i autocoachingu, w 6 kategoriach.</p></div>
+<section><h2>Jak pracujesz?</h2><div class="three" id="o-mode"></div><p class="s" id="mode-t" style="margin-top:8px"></p>
 <div id="people"></div>
 <h2>Jaki okres bierzesz pod uwagę?</h2><div class="three" id="o-per"></div>
 <button class="go" data-a="begin" id="begin" style="margin-top:20px">Zacznij sesję</button>
