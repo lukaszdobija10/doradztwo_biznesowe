@@ -11,7 +11,7 @@ import { ADRES } from "@/lib/site";
  */
 export const dynamic = "force-static";
 
-const PLIKI = ["app.css", "app.js", "sw.js"];
+const PLIKI = ["app.css", "app.js", "sw.js", "druk.js", "druk.json"];
 
 // Skrót treści w adresie, żeby po wdrożeniu nikt nie dostał starej wersji plików.
 const policzWersje = async () => {

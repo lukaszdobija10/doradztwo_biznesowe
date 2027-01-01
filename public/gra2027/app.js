@@ -17,14 +17,17 @@ const KEY="ld-gra2027",$=i=>document.getElementById(i),esc=s=>String(s).replace(
 const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const deck=()=>C.map(c=>mix(c[1].map((_,i)=>i)));
 const sess=()=>({pool:deck(),bag:[],who:0,cur:null,hist:[],les:{h:0,i:0,done:[]},notes:{},mir:{},cap:{},w:0});
-const fresh=()=>({v:2,view:"start",mode:"solo",per:"k",nid:4,cl:{id:900,n:"",used:0},pl:[{id:1,n:"",used:0},{id:2,n:"",used:0},{id:3,n:"",used:0}],on:[1,1,1,1,1,1],time:300,passes:1,order:"seq",...sess()});
+const fresh=()=>({v:2,view:"start",mode:"solo",per:"k",nid:4,cl:{id:900,n:"",used:0},pl:[{id:1,n:"",used:0},{id:2,n:"",used:0},{id:3,n:"",used:0}],on:[1,1,1,1,1,1],ong:[...ONG],time:300,passes:1,order:"seq",...sess()});
+// Grupa ma własny wybór kategorii. „Miłość i relacje” jest w niej na początku wyłączona.
+const ONG=[1,1,0,1,1,1];
 const ME={id:800,n:"Ty",used:0};
 let S=fresh(),end=0,tick=0,sure="";
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const G=()=>S.mode==="group",PL=()=>G()?S.pl:S.mode==="one"?[S.cl]:[ME];
 const P=id=>PL().find(p=>p.id===id),nm=p=>!p?"":p===ME?"Ty":p.n.trim()||(p===S.cl?"Klient":"Osoba "+(S.pl.indexOf(p)+1));
 const qt=(c,q)=>C[c][1][q].replace(/\{(\w+)\}/g,(_,k)=>T[S.per][k]);
-const left=c=>S.on[c]?S.pool[c].length:0,total=()=>C.reduce((n,_,i)=>n+left(i),0);
+const ON=()=>G()?S.ong:S.on;
+const left=c=>ON()[c]?S.pool[c].length:0,total=()=>C.reduce((n,_,i)=>n+left(i),0);
 const ring=`<svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#c1f325" stroke-width="15"><circle cx="230" cy="190" r="24"/><circle cx="230" cy="190" r="60"/><circle cx="230" cy="190" r="96"/><circle cx="230" cy="190" r="132"/><circle cx="230" cy="190" r="168"/></g></svg>`;
 function nextWho(){
   const ids=PL().map(p=>p.id);if(ids.length<2)return ids[0];
@@ -60,7 +63,7 @@ function start(){
   $("people").innerHTML=S.mode==="solo"?"":G()?`<h2>Uczestnicy</h2><div id="pl">${S.pl.map((p,i)=>`<div class="row"><input id="p${p.id}" data-p="${p.id}" value="${esc(p.n)}" placeholder="Imię: osoba ${i+1}" aria-label="Imię, osoba ${i+1}" maxlength="24" autocomplete="off" enterkeyhint="done">${S.pl.length>2?`<button class="x" data-a="del" data-i="${p.id}" aria-label="Usuń: ${esc(nm(p))}">Usuń</button>`:""}</div>`).join("")}</div>${S.pl.length<12?'<button data-a="add">Dodaj osobę</button>':""}`
   :`<h2>Klient</h2><input id="p900" data-p="900" value="${esc(S.cl.n)}" placeholder="Inicjały lub imię" aria-label="Inicjały lub imię klienta" maxlength="24" autocomplete="off" enterkeyhint="done">`;
   $("begin").textContent=S.hist.length||S.cur&&S.cur.up?"Wróć do sesji":"Zacznij sesję";
-  $("cats").innerHTML=C.map((c,i)=>`<button data-a="cat" data-i="${i}" aria-pressed="${!!S.on[i]}">${c[0]}</button>`).join("");
+  $("cats").innerHTML=C.map((c,i)=>`<button data-a="cat" data-i="${i}" aria-pressed="${!!ON()[i]}">${c[0]}</button>`).join("");
 }
 function game(){
   if(!P(S.who))S.who=S.mode==="group"&&S.order==="rnd"?nextWho():PL()[0].id;
@@ -85,12 +88,45 @@ ${g?"":`<textarea class="note" id="mnote" maxlength="2000" aria-label="Notatka d
 const filled=p=>Object.values(S.cap[p.id]||{}).some(t=>String(t).trim());
 const answers=p=>[...(S.notes[p.id]||[]),...(S.cur?.a?.trim()&&S.who===p.id?[[qt(S.cur.c,S.cur.q),S.cur.a.trim()]]:[]),...Object.entries(S.mir[p.id]||{}).filter(e=>e[1].trim()).map(([i,a])=>[LS[i],a.trim()])];
 function plan(){
+  druk().catch(()=>{});
   const g=G(),p=g?P(S.w):PL()[0],c=p&&S.cap[p.id]||{},an=p?answers(p):[];
-  const foot=`<button class="go" data-a="copy" style="margin-top:20px">Kopiuj podsumowanie</button><p class="s" id="msg" role="status" style="margin:10px 0 16px">Wpisy są tylko w tym telefonie i mogą z niego zniknąć. Po sesji skopiuj je do Notatek.</p><textarea id="out" rows="8" readonly hidden aria-label="Podsumowanie do skopiowania"></textarea><button data-a="reset" class="rst">Nowa sesja</button>`;
+  const foot=`<button class="go" data-a="pdf" style="margin-top:20px">Pobierz PDF</button><div class="row" style="margin-top:8px"><button data-a="mail">Wyślij e-mail</button><button data-a="copy">Kopiuj tekst</button></div><p class="s" id="msg" role="status" style="margin:10px 0 16px">Wpisy są tylko w tej przeglądarce i mogą z niej zniknąć. Zapisz je po sesji.</p><textarea id="out" rows="8" readonly hidden aria-label="Podsumowanie do skopiowania"></textarea><button data-a="reset" class="rst">Nowa sesja</button>`;
   $("v-plan").innerHTML="<section>"+(p?`${g?'<span class="s">Plan działania</span>':""}<h1>${g?esc(nm(p)):"Plan działania"}</h1>${S.mode==="one"?`<p class="s" style="margin-top:6px">${esc(nm(p))}</p>`:""}`+F.map(([k,t])=>k==="s"?`<label id="ls">${t}</label><div class="ten" role="group" aria-labelledby="ls">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-a="scale" data-i="${n}" aria-pressed="${c.s==n}">${n}</button>`).join("")}</div><p class="s" id="hint" style="margin-top:8px" ${c.s&&c.s<8?"":"hidden"}>Co podniosłoby tę ocenę o jeden punkt? Dopisz to do pierwszego kroku.</p>`
     :`<label for="f${k}">${t}</label>`+(k==="t"?`<input type="date" id="ft" data-c="t" value="${esc(c.t||"")}">`:k==="r"?`<input id="fr" data-c="r" maxlength="80" autocomplete="off" value="${esc(c.r||"")}">`:`<textarea id="f${k}" data-c="${k}" rows="2" maxlength="1000">${esc(c[k]||"")}</textarea>`)).join("")
     +(an.length?`<details style="margin-top:20px"><summary>Notatki z kart: ${an.length}</summary><dl style="margin:0">${an.map(a=>`<dt>${esc(a[0])}</dt><dd>${esc(a[1])}</dd>`).join("")}</dl></details>`:"")+(g?'<button class="go" data-a="hide" style="margin:20px 0">Zapisz i ukryj</button>':foot)
   :`<h1>Plan działania</h1><p style="margin:12px 0 18px">Każda osoba po cichu zapisuje swój wniosek i pierwszy krok, potem oddaje telefon dalej.</p>${S.pl.map(p=>`<button data-a="write" data-i="${p.id}" style="width:100%;min-height:64px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;font-size:20px"><span>${esc(nm(p))}</span><span class="s">${filled(p)?"Zapisane":"Do napisania"}</span></button>`).join("")}`+foot)+"</section>";
+}
+// PDF: kod i fonty wczytują się przy wejściu w Plan, żeby po dotknięciu plik był od razu.
+const say=t=>$("msg").textContent=t;
+let skladaj=null,czeka=null;
+const druk=()=>czeka??=import("/gra2027/druk.js?v="+document.body.dataset.wersja).then(m=>m.przygotuj()).then(f=>skladaj=f).catch(e=>{czeka=null;throw e});
+const dane=()=>PL().map(p=>{const c=S.cap[p.id]||{};return{nazwa:p===ME?"":nm(p),pola:F.filter(([k])=>String(c[k]||"").trim()).map(([k,t])=>[t,k==="t"?day(c.t):k==="s"?c.s+" z 10":String(c[k]).trim()]),notatki:answers(p)}}).filter(o=>o.pola.length||o.notatki.length);
+const dzis=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,"0")).join("-")};
+const plik=()=>new File([skladaj({tytul:"Plan działania",meta:M[S.mode][0]+", "+day(dzis()),osoby:dane()})],`plan-dzialania-${dzis()}.pdf`,{type:"application/pdf"});
+const udostepni=f=>{try{return!!navigator.canShare?.({files:[f]})}catch(e){return false}};
+async function gotowy(){
+  if(!dane().length){say("Najpierw wypełnij plan albo dodaj notatkę do karty.");return null}
+  if(!skladaj){say("Przygotowuję PDF…");try{await druk()}catch(e){say("Nie udało się przygotować PDF. Sprawdź połączenie i spróbuj ponownie albo skopiuj tekst.");return null}}
+  return plik();
+}
+function zapisz(f){const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+async function wyslij(f,ok){try{await navigator.share({files:[f]});say(ok);return true}catch(e){if(e.name!=="AbortError")return false;say("Przerwane. Podsumowanie nadal tu jest.");return true}}
+async function pdf(){
+  const f=await gotowy();if(!f)return;
+  // Karty dodane do ekranu iPhone'a nie mają pobierania, tam plik zapisuje się przez „Udostępnij”.
+  if(navigator.standalone&&udostepni(f)&&await wyslij(f,"PDF gotowy."))return;
+  zapisz(f);say("PDF pobrany. Znajdziesz go w pobranych plikach.");
+}
+async function mail(){
+  const f=await gotowy();if(!f)return;
+  // Telefon: systemowe okno udostępniania dołącza PDF do wiadomości.
+  if(matchMedia("(pointer:coarse)").matches&&udostepni(f)){say("Wybierz aplikację pocztową. PDF będzie w załączniku.");if(await wyslij(f,"PDF przekazany do wybranej aplikacji."))return}
+  // Komputer: strona nie może sama dołączyć pliku, więc treść idzie do wiadomości. Windows ucina długie adresy.
+  const limit=/Win/.test(navigator.platform)?1900:8000,url=t=>"mailto:?subject="+encodeURIComponent("Podsumowanie sesji, "+day(dzis()))+"&body="+encodeURIComponent(t.replace(/\n/g,"\r\n"));
+  let u=url(text());
+  if(u.length>limit){zapisz(f);u=url("Podsumowanie sesji jest w załączniku.");say("Podsumowanie jest za długie na treść maila. Pobrałem PDF, dołącz go do wiadomości.")}
+  else say("Otwieram program pocztowy z podsumowaniem w treści.");
+  const a=document.createElement("a");a.href=u;a.click();
 }
 const day=s=>s.split("-").reverse().join(".");
 function text(){
@@ -110,9 +146,9 @@ function show(v,top){
 const A={
   add(){S.pl.push({id:S.nid++,n:"",used:0});show();$("p"+S.pl.at(-1).id).focus()},
   del(i){S.pl=S.pl.filter(p=>p.id!==+i);delete S.cap[i];S.les.done=S.les.done.filter(d=>d!==+i);show()},
-  begin(){if(!S.on.some(Boolean))S.on=S.on.map(()=>1);show("gra",1)},
-  cat(i){S.on[i]=S.on[i]?0:1;if(S.cur&&!S.cur.up)S.cur=null;show()},
-  set(i,b){const k=b.dataset.k;if(k==="mode"&&S.cur?.a?.trim()){snap();(S.notes[S.who]??=[]).push([qt(S.cur.c,S.cur.q),S.cur.a.trim()]);S.pool[S.cur.c].shift();S.cur=null}S[k]=k==="time"||k==="passes"?+i:i;show()},
+  begin(){if(!ON().some(Boolean)){if(G())S.ong=[...ONG];else S.on=S.on.map(()=>1)}show("gra",1)},
+  cat(i){const o=ON();o[i]=o[i]?0:1;if(S.cur&&!S.cur.up)S.cur=null;show()},
+  set(i,b){const k=b.dataset.k;if(k==="mode"&&S.cur?.a?.trim()){snap();(S.notes[S.who]??=[]).push([qt(S.cur.c,S.cur.q),S.cur.a.trim()]);S.pool[S.cur.c].shift();S.cur=null}S[k]=k==="time"||k==="passes"?+i:i;if(k==="mode"&&S.cur&&!ON()[S.cur.c])S.cur=null;show()},
   reset(i,b){twice(b,"reset",()=>{Object.assign(S,sess());S.pl.forEach(p=>p.used=0);S.cl={id:900,n:"",used:0};show("start",1)})},
   flip(){if(S.cur.up)return;S.cur.up=true;const c=$("card");c.classList.add("up");c.querySelector(".b").setAttribute("aria-hidden","true");c.querySelector(".q").removeAttribute("aria-hidden");$("c1").hidden=true;$("c2").hidden=false;save()},
   pick(i){deal(+i);show()},
@@ -127,7 +163,7 @@ const A={
   ln(){const l=S.les;if(l.i<4){l.i++;return show()}l.i=0;if(!G())return show("plan",1);if(!l.done.includes(l.h))l.done.push(l.h);const n=S.pl.find(p=>!l.done.includes(p.id));if(n)l.h=n.id;else{l.done=[];l.h=S.pl[0].id;return show("plan",1)}show()},
   write(i){S.w=+i;show(0,1)},hide(){S.w=0;show(0,1)},
   scale(i,b){const p=G()?S.w:PL()[0].id;(S.cap[p]??={}).s=+i;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("hint").hidden=i>=8;save()},
-  copy(){clip(text(),"out","msg")}
+  copy(){clip(text(),"out","msg")},pdf,mail
 };
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-v]");if(!b||b.disabled)return;if(b.dataset.v){S.w=0;show(b.dataset.v,1)}else A[b.dataset.a](b.dataset.i,b)});
 document.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(d.p)(+d.p===900?S.cl:S.pl.find(p=>p.id===+d.p)).n=t.value;else if(d.c)(S.cap[G()?S.w:PL()[0].id]??={})[d.c]=t.value;else if(t.id==="note")S.cur.a=t.value;else if(t.id==="mnote")(S.mir[S.les.h]??={})[S.les.i]=t.value;else return;save()});
