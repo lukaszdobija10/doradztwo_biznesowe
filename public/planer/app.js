@@ -414,17 +414,15 @@ function monthView() {
 }
 
 /* ---------- Kwartał ---------- */
-function goalsMap(y) { const o = {}; doc('year-' + y).goals.forEach(g => { if (g.name) o[g.id] = g.name; }); return o; }
 function quarterView() {
-  const q = P.quarter(V.d), key = 'quarter-' + q, d = doc(key), y = q.slice(0, 4), G = goalsMap(y), weeks = P.quarterWeeks(q), tw = P.week(P.today()), full = d.items.length >= 3, R = ['pierwszy', 'drugi', 'trzeci', 'czwarty'][q.slice(6) - 1];
+  const q = P.quarter(V.d), key = 'quarter-' + q, d = doc(key), y = q.slice(0, 4), weeks = P.quarterWeeks(q), tw = P.week(P.today()), full = d.items.length >= 3, R = ['pierwszy', 'drugi', 'trzeci', 'czwarty'][q.slice(6) - 1];
   return [
     head(cap(R) + ' kwartał ' + y, pl(P.quarterDays(q).filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych') + ', ' + P.quarterMonths(q).map(m => P.MIES[+m.slice(5) - 1]).join(', '), 'kwartał'),
     zdanie(key, ['focus'], 'Kierunek kwartału', 'Co po tych 13 tygodniach będzie trwale lepsze?'), cascade(1),
-    sec('Priorytety', h('small', {}, 'Najwyżej trzy'), d.items.map(it => h('article', { class: 'prio' }, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { label: 'Priorytet', ph: 'Nazwij rezultat', single: 1, class: 'nazwa' }), prop(key, it)), h('strong', {}, pct(P.itemProgress(it))), del(key, ['items'], it.id, it.name)), meter(P.itemProgress(it), 'Postęp'),
-      h('div', { class: 'dwa rowne' }, h('div', {}, h('ul', { class: 'kr' }, it.krs.map(k => h('li', { class: k.done ? 'zrob' : '' }, P.num(k.target) === null ? check(key, ['items', it.id, 'krs', k.id, 'done'], 'Osiągnięty: ' + k.name) : h('span', { class: 'proc' }, pct(P.krProgress(k))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'krs', k.id, 'name'], { ph: 'Kluczowy rezultat', label: 'Kluczowy rezultat', single: 1 })),
+    sec('Priorytety', h('small', {}, 'Najwyżej trzy'), d.items.map(it => h('article', { class: 'prio' }, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { label: 'Priorytet', ph: 'Nazwij rezultat', single: 1, class: 'nazwa' }), prop(key, it)), del(key, ['items'], it.id, it.name)),
+      h('ul', { class: 'kr' }, it.krs.map(k => h('li', { class: k.done ? 'zrob' : '' }, P.num(k.target) === null ? check(key, ['items', it.id, 'krs', k.id, 'done'], 'Osiągnięty: ' + k.name) : h('span', { class: 'proc' }, pct(P.krProgress(k))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'krs', k.id, 'name'], { ph: 'Kluczowy rezultat', label: 'Kluczowy rezultat', single: 1 })),
         /* wskaźniki liczbowe prowadzone są poza planerem; pola zostają tylko tam, gdzie liczby już wpisano */
-        [k.start, k.now, k.target].some(x => P.num(x) !== null) && h('span', { class: 'odo' }, inp(key, ['items', it.id, 'krs', k.id, 'start'], { num: 1, ph: 'start', label: 'Wartość startowa' }), inp(key, ['items', it.id, 'krs', k.id, 'now'], { num: 1, ph: 'teraz', label: 'Wartość obecna' }), inp(key, ['items', it.id, 'krs', k.id, 'target'], { num: 1, ph: 'cel', label: 'Wartość docelowa' })), del(key, ['items', it.id, 'krs'], k.id, k.name)))), add(key, ['items', it.id, 'krs'], () => ({ name: '' }), 'Dodaj kluczowy rezultat')),
-        h('div', {}, h('label', { class: 'pyt' }, h('span', {}, 'Wspiera intencję roku'), sel(key, ['items', it.id, 'goal'], G, { empty: 'nie wybrano', label: 'Intencja roku' })), ask(key, ['items', it.id, 'why'], 'Dlaczego teraz?', '', 1), ask(key, ['items', it.id, 'risk'], 'Największe ryzyko i sposób jego ograniczenia', '', 1))))),
+        [k.start, k.now, k.target].some(x => P.num(x) !== null) && h('span', { class: 'odo' }, inp(key, ['items', it.id, 'krs', k.id, 'start'], { num: 1, ph: 'start', label: 'Wartość startowa' }), inp(key, ['items', it.id, 'krs', k.id, 'now'], { num: 1, ph: 'teraz', label: 'Wartość obecna' }), inp(key, ['items', it.id, 'krs', k.id, 'target'], { num: 1, ph: 'cel', label: 'Wartość docelowa' })), del(key, ['items', it.id, 'krs'], k.id, k.name)))), add(key, ['items', it.id, 'krs'], () => ({ name: '' }), 'Dodaj kluczowy rezultat'))),
       full ? h('p', { class: 'pusto' }, 'Trzy priorytety to limit. Aby dodać nowy, usuń jeden z obecnych.') : add(key, ['items'], () => ({ name: '', krs: [] }), 'Dodaj priorytet')),
     sec('Tygodnie kwartału', h('small', {}, 'Rezultaty przypisane do priorytetów'), h('div', { class: 'przew' }, h('table', { class: 'tab mapa' }, h('thead', {}, h('tr', {}, h('th', {}, 'Priorytet'), weeks.map(w => h('th', { class: w === tw ? 'dzis' : '' }, h('a', { href: '#tydzien-' + w, title: dateShort(P.weekStart(w)) }, +w.slice(6)))))), h('tbody', {}, d.items.filter(i => i.name).map(it => h('tr', {}, h('th', { scope: 'row' }, it.name), weeks.map(w => { const r = (peek('week-' + w) || { items: [] }).items.filter(x => x.q === it.id && x.name), ok = r.filter(x => x.done).length; return h('td', { title: r.map(x => x.name).join('\n') }, r.length ? h('a', { href: '#tydzien-' + w, class: ok === r.length ? 'pelny' : '', 'aria-label': 'Tydzień ' + +w.slice(6) + ': ' + ok + ' z ' + r.length }, ok + '/' + r.length) : ''); }))))))),
     review('quarter', 'Podsumowanie kwartału', h('small', {}, 'Oceny: 1 słabo, 5 bardzo dobrze'), null, { przed: { Leadership: h('div', { class: 'pytania lider' }, [['strategia', 'Strategia i decyzje'], ['delegowanie', 'Delegowanie'], ['komunikacja', 'Komunikacja i feedback'], ['ludzie', 'Rozwój ludzi'], ['egzekucja', 'Egzekucja'], ['zmiana', 'Zarządzanie zmianą'], ['samoswiadomosc', 'Samoświadomość']].map(([k, n]) => h('div', { class: 'pyt wiersz' }, h('span', {}, n), rate(key, ['lider', k], 5, n)))) } })
@@ -554,10 +552,9 @@ function habitEditor() {
 
 /* ---------- Fundament ---------- */
 function analysis() {
-  const p = doc('profile'), b = P.balance(p), y = P.year(V.d), yd = doc('year-' + y), goals = yd.goals.filter(g => g.name), r = [];
-  const all = Object.values(b.cats).reduce((a, c) => a + c, 0), qs = [1,2,3,4].map(n => doc('quarter-' + y + '-Q' + n));
-  const misje = Object.keys(P.AREAS).filter(a => yd.misje[a]).length, wszystkie = Object.keys(P.AREAS).length, /* tylko intencje zawodowe realizują się priorytetami kwartału */
-    noQ = goals.filter(g => P.area(g.area) === 'praca' && !qs.some(q => q.items.some(i => i.goal === g.id)));
+  const p = doc('profile'), b = P.balance(p), y = P.year(V.d), yd = doc('year-' + y), r = [];
+  const all = Object.values(b.cats).reduce((a, c) => a + c, 0);
+  const misje = Object.keys(P.AREAS).filter(a => yd.misje[a]).length, wszystkie = Object.keys(P.AREAS).length;
   const from = P.today() > y + '-01-01' ? P.today() : y + '-01-01', cl = {};
   P.between(from, y + '-12-31').forEach(s => P.clashes(P.agenda(p, s)).forEach(([a, c]) => { const k = '„' + a.name + '” i „' + c.name + '”'; (cl[k] = cl[k] || []).push(s); }));
   const busy = b.work ? b.inside / b.work : 0, noDeep = [1,2,3,4,5].filter(d => b.free[d] < 90), act = p.habits.filter(x => !x.until && x.name).length;
@@ -568,7 +565,6 @@ function analysis() {
   Object.entries(cl).forEach(([k, d]) => r.push([false, pl(d.length, 'zbieg terminów', 'zbiegi terminów', 'zbiegów terminów') + ' do końca ' + y, k + ': ' + d.map(dateShort).join(', ') + '. W te dni połącz spotkania lub przesuń jedno.']));
   r.push([!!yd.focus, yd.focus ? 'Misja jest zapisana' : 'Brak misji', yd.focus ? 'Widzisz ją na stronie każdego dnia, tygodnia, miesiąca i kwartału.' : 'Jedno zdanie o tym, kim jesteś i dokąd zmierzasz, ułatwia decyzję, czemu powiedzieć „nie”.', hashOf('rok', V.d)]);
   r.push([misje === wszystkie, misje + ' z ' + wszystkie + ' obszarów życia ma zapisaną intencję', misje === wszystkie ? 'Wracaj do nich raz na kwartał i sprawdzaj, czy trzymasz kierunek.' : 'Zacznij zdanie od „Jestem…”.', hashOf('rok', V.d)]);
-  if (noQ.length) r.push([false, pl(noQ.length, 'intencja', 'intencje', 'intencji') + ' bez priorytetu w żadnym kwartale', noQ.map(g => g.name).join('; ') + '.', hashOf('kwartal', V.d)]);
   r.push([act <= 5, pl(act, 'aktywny nawyk', 'aktywne nawyki', 'aktywnych nawyków'), act <= 5 ? 'Liczba możliwa do utrzymania.' : 'Przy większej liczbie spada regularność. Zostaw pięć najważniejszych.', hashOf('nawyki', V.d)]);
   return { r, b, all };
 }
