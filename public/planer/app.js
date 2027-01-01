@@ -294,7 +294,7 @@ function renderBar() {
   $('#rokwyb').replaceChildren(yearPick()); $('#minikal').replaceChildren(...miniCal());
 }
 
-/* ---------- Nagłówek widoku i kaskada ---------- */
+/* ---------- Nagłówek widoku i fokus ---------- */
 function head(title, sub, labels, ...wiecej) {
   return h('header', { class: 'glowa' }, h('div', {}, h('h1', {}, title), sub && h('p', {}, sub)),
     labels && h('div', { class: 'nawig' }, btn('‹', () => shift(-1), 'b strz', 'Poprzedni ' + labels), btn('Dziś', () => go(V.view, P.today()), 'b'), btn('›', () => shift(1), 'b strz', 'Następny ' + labels), btn('Drukuj', () => window.print(), 'b druk'), wiecej));
@@ -303,10 +303,6 @@ function zdanie(key, path, label, ph) {
   const o = doc(key), pr = key.startsWith('quarter') && o.focusProp;
   return h('div', { class: 'zdanie' }, h('label', { for: fid(key, path) }, label), area(key, path, { ph, label, single: 1, live: () => { if (o.focusProp) delete o.focusProp; } }),
     pr && h('span', { class: 'prop' }, 'Propozycja', btn('Zatwierdź', () => { delete o.focusProp; touch(key); render(); }, 'link')));
-}
-function cascade(upto) {
-  const d = V.d, rows = [['Misja', 'rok', 'year-' + P.year(d)], ['Kwartał', 'kwartal', 'quarter-' + P.quarter(d)], ['Miesiąc', 'miesiac', 'month-' + P.ym(d)], ['Tydzień', 'tydzien', 'week-' + P.week(d)]].slice(0, upto);
-  return h('nav', { class: 'kaskada', 'aria-label': 'Kierunek nadrzędny', style: '--n:' + rows.length }, rows.map(([t, v, k]) => { const f = doc(k).focus; return h('a', { href: hashOf(v, d) }, h('small', {}, t), h('span', { class: f ? '' : 'brak' }, f || 'Do ustalenia')); }));
 }
 
 /* ---------- Dzień ---------- */
@@ -319,18 +315,15 @@ function dayView() {
   const left = [...d.top, ...d.tasks].filter(i => i.name && !i.done && !i.moved);
   const hours = []; for (let x = +prof.planFrom; x <= +prof.planTo; x++) hours.push(x);
   const habits = prof.habits.filter(x => x.name && P.due(x, s));
-  const clash = P.clashes(ag), yd = doc('year-' + s.slice(0, 4)), dekl = yd.deklaracja.filter(x => x.name), pyt = yd.postawa.filter(x => x.name);
-  const zdanieDnia = dekl.length && dekl[P.yearDays(s.slice(0, 4)).indexOf(s) % dekl.length].name;
+  const clash = P.clashes(ag), pyt = doc('year-' + s.slice(0, 4)).postawa.filter(x => x.name);
   return [
     head(cap(P.DNI[P.dow(s) - 1]) + ', ' + dateLong(s), [hol ? hol + ', dzień ustawowo wolny' : 'Tydzień ' + +P.week(s).slice(6), d.closed && 'dzień zamknięty'].filter(Boolean).join(', '), 'dzień'),
     n > 0 && s === today && h('p', { class: 'info' }, 'Planer zawiera ' + pl(n, 'propozycję', 'propozycje', 'propozycji') + ' do zatwierdzenia lub zmiany. ', h('a', { href: '#fundament' }, 'Przejdź do Fundamentu')),
     emptyBox(),
-    zdanie(key, ['top', 't1', 'name'], 'Najważniejszy rezultat dnia', 'Co musi być skończone, aby ten dzień był udany?'),
-    zdanieDnia && h('p', { class: 'dekl' }, h('a', { href: hashOf('rok', s), title: 'Moja deklaracja' }, zdanieDnia)),
-    cascade(4),
+    zdanie(key, ['top', 't1', 'name'], 'Fokus dnia', 'Co musi być skończone, aby ten dzień był udany?'),
     h('div', { class: 'dwa' }, h('div', {},
       sec('Priorytety i zadania', null,
-        h('ul', { class: 'lista' }, h('li', { class: 'pierw' + (d.top[0].done ? ' zrob' : '') }, check(key, ['top', 't1', 'done'], 'Najważniejszy rezultat osiągnięty'), h('span', { class: 'rosn' }, 'Najważniejszy rezultat osiągnięty', d.top[0].moved && h('small', { class: 'przen' }, ' przeniesiony na ' + dateShort(d.top[0].moved))), Object.keys(W).length > 0 && sel(key, ['top', 't1', 'w'], W, { empty: 'bez powiązania', label: 'Rezultat tygodnia', class: 'maly' })),
+        h('ul', { class: 'lista' }, h('li', { class: 'pierw' + (d.top[0].done ? ' zrob' : '') }, check(key, ['top', 't1', 'done'], 'Fokus dnia osiągnięty'), h('span', { class: 'rosn' }, 'Fokus dnia osiągnięty', d.top[0].moved && h('small', { class: 'przen' }, ' przeniesiony na ' + dateShort(d.top[0].moved))), Object.keys(W).length > 0 && sel(key, ['top', 't1', 'w'], W, { empty: 'bez powiązania', label: 'Rezultat tygodnia', class: 'maly' })),
           task('top', d.top[1], 'Drugi priorytet'), task('top', d.top[2], 'Trzeci priorytet'), d.tasks.map(t => task('tasks', t, 'Zadanie'))),
         h('div', { class: 'rzad' }, add(key, ['tasks'], () => ({ name: '' }), 'Dodaj zadanie'), left.length > 0 && btn('Przenieś niedokończone na jutro (' + left.length + ')', () => moveOn(s, left), 'b cichy'))),
       sec('Plan godzinowy', h('small', {}, 'Kategoria godziny zasila bilans czasu'),
@@ -376,13 +369,13 @@ function weekView() {
   const t = P.timeByCat(prof, days, getDay), lvl = P.LEVELS;
   return [
     head('Tydzień ' + +wk.slice(6), dateLong(days[0]).replace(/ \d{4}$/, '') + ' – ' + dateLong(days[6]), 'tydzień'),
-    zdanie(key, ['focus'], 'Sens tego tygodnia w jednym zdaniu', 'Po czym w piątek poznam, że to był dobry tydzień?'), cascade(3),
+    zdanie(key, ['focus'], 'Fokus tygodnia', 'Po czym w piątek poznam, że to był dobry tydzień?'),
     sec('Trzy rezultaty tygodnia', null, h('ul', { class: 'lista duza' }, w.items.map((it, i) => h('li', { class: it.done ? 'zrob' : '' }, check(key, ['items', it.id, 'done'], 'Osiągnięty: ' + (it.name || 'rezultat ' + (i + 1))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { ph: 'Rezultat ' + (i + 1), label: 'Rezultat tygodnia ' + (i + 1), single: 1 }), prop(key, it)),
       sel(key, ['items', it.id, 'q'], Q, { empty: 'bez priorytetu kwartału', label: 'Priorytet kwartału', class: 'maly' }))))),
     sec('Siedem dni', null, h('div', { class: 'dni' }, days.map(s => {
       const k = 'day-' + s, ag = P.agenda(prof, s), d = doc(k), hol = P.holiday(s), hb = prof.habits.filter(x => P.due(x, s)), ok = hb.filter(x => d.habits[x.id]).length, tk = [...d.top.slice(1), ...d.tasks].filter(x => x.name);
       return h('article', { class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny') }, h('a', { class: 'dn', href: hashOf('dzien', s) }, h('b', {}, P.date(s).getDate()), ' ' + P.DNI[P.dow(s) - 1]), hol && h('small', {}, hol),
-        area(k, ['top', 't1', 'name'], { ph: 'Rezultat dnia', label: 'Najważniejszy rezultat, ' + P.DNI[P.dow(s) - 1], single: 1 }),
+        area(k, ['top', 't1', 'name'], { ph: 'Fokus dnia', label: 'Fokus dnia, ' + P.DNI[P.dow(s) - 1], single: 1 }),
         h('ul', {}, ag.map(c => h('li', {}, h('b', {}, c.time), ' ' + c.name))),
         h('p', {}, tk.length > 0 && 'Zadania ' + tk.filter(x => x.done).length + '/' + tk.length, tk.length > 0 && hb.length > 0 && h('br'), hb.length > 0 && 'Nawyki ' + ok + '/' + hb.length));
     }))),
@@ -407,10 +400,10 @@ function monthView() {
   doc(key);
   return [
     head(cap(monthName(ym)), pl(days.filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych'), 'miesiąc'),
-    zdanie(key, ['focus'], 'Fokus miesiąca', 'Która jedna zmiana w tym miesiącu będzie miała największy wpływ?'), cascade(2),
+    zdanie(key, ['focus'], 'Fokus miesiąca', 'Która jedna zmiana w tym miesiącu będzie miała największy wpływ?'),
     sec('Kalendarz miesiąca', null, h('div', { class: 'kal' }, P.DNI_S.map(x => h('span', { class: 'dz' }, x)), Array.from({ length: P.dow(days[0]) - 1 }, () => h('i')), days.map(s => { const d = getDay(s), hol = P.holiday(s), t = d && d.top[0]; return h('a', { href: hashOf('dzien', s), class: (s === today ? 'dzis ' : '') + (P.isWork(s) ? '' : 'wolny ') + (d && d.closed ? 'zam' : ''), 'aria-label': dateLong(s) + (hol ? ', ' + hol : '') + (d && d.closed ? ', dzień zamknięty' : '') }, h('b', {}, P.date(s).getDate()), hol && h('small', {}, hol), t && t.name && h('span', { class: t.done ? 'zrob' : '' }, t.name)); }))),
     bilansCzasu(st.t),
-    review('month', 'Podsumowanie miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), [h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'najważniejszych rezultatów dnia'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych')), karta(ocenaObszarow(key, 'Ocena obszarów życia'))],
+    review('month', 'Podsumowanie miesiąca', h('small', {}, 'Ostatni dzień roboczy: ' + dateShort(P.lastWork(ym))), [h('div', { class: 'liczby' }, fig(st.weeks[1] ? st.weeks[0] + ' z ' + st.weeks[1] : '–', 'rezultatów tygodniowych osiągniętych'), fig(st.main[1] ? st.main[0] + ' z ' + st.main[1] : '–', 'dni z osiągniętym fokusem'), fig(pct(st.habits), 'realizacji nawyków'), fig(pct(st.strat), 'czasu na strategię'), fig(st.energy ? P.fmt(st.energy) + ' / 5' : '–', 'średnia energia'), fig(String(st.closed), 'dni zamkniętych')), karta(ocenaObszarow(key, 'Ocena obszarów życia'))],
       { pole: { 'Kolejny miesiąc': h('label', { class: 'pyt' }, h('span', {}, 'Fokus na ' + monthName(P.addMonth(ym, 1))), area(nx, ['focus'], { label: 'Fokus kolejnego miesiąca', ph: 'Która jedna zmiana będzie miała największy wpływ?', rows: 2, class: 'pole' })) } })
   ];
 }
@@ -420,7 +413,7 @@ function quarterView() {
   const q = P.quarter(V.d), key = 'quarter-' + q, d = doc(key), y = q.slice(0, 4), weeks = P.quarterWeeks(q), tw = P.week(P.today()), full = d.items.length >= 3, R = ['pierwszy', 'drugi', 'trzeci', 'czwarty'][q.slice(6) - 1];
   return [
     head(cap(R) + ' kwartał ' + y, pl(P.quarterDays(q).filter(P.isWork).length, 'dzień roboczy', 'dni robocze', 'dni roboczych') + ', ' + P.quarterMonths(q).map(m => P.MIES[+m.slice(5) - 1]).join(', '), 'kwartał'),
-    zdanie(key, ['focus'], 'Kierunek kwartału', 'Co po tych 13 tygodniach będzie trwale lepsze?'), cascade(1),
+    zdanie(key, ['focus'], 'Fokus kwartału', 'Co po tych 13 tygodniach będzie trwale lepsze?'),
     sec('Priorytety', h('small', {}, 'Najwyżej trzy'), d.items.map(it => h('article', { class: 'prio' }, h('div', { class: 'ptop' }, h('div', { class: 'rosn' }, area(key, ['items', it.id, 'name'], { label: 'Priorytet', ph: 'Nazwij rezultat', single: 1, class: 'nazwa' }), prop(key, it)), del(key, ['items'], it.id, it.name)),
       h('ul', { class: 'kr' }, it.krs.map(k => h('li', { class: k.done ? 'zrob' : '' }, P.num(k.target) === null ? check(key, ['items', it.id, 'krs', k.id, 'done'], 'Osiągnięty: ' + k.name) : h('span', { class: 'proc' }, pct(P.krProgress(k))), h('div', { class: 'rosn' }, area(key, ['items', it.id, 'krs', k.id, 'name'], { ph: 'Kluczowy rezultat', label: 'Kluczowy rezultat', single: 1 })),
         /* wskaźniki liczbowe prowadzone są poza planerem; pola zostają tylko tam, gdzie liczby już wpisano */

@@ -53,16 +53,12 @@ main{padding-block:34px 96px}
 .nawig{display:flex;gap:8px}
 .czekaj{padding-block:60px;color:var(--szary)}.czekaj h1{color:var(--grafit)}.czekaj>*+*{margin-top:16px}
 
-/* zdanie poziomu i kaskada */
+/* fokus: jedno zdanie na górze widoku */
 .zdanie{background:var(--panel);border-left:6px solid var(--limonka);border-radius:0 8px 8px 0;padding:18px 24px 16px 22px}
 .zdanie label{display:block;font-size:15px;color:var(--szary)}
 .zdanie textarea{font-size:clamp(20px,2.7vw,30px);line-height:1.25;font-weight:700;border:0;background:none;color:inherit;padding:6px 0 2px;border-radius:0}
 .zdanie textarea::placeholder{color:var(--szary);font-weight:400}
 .zdanie textarea:focus{box-shadow:0 3px 0 var(--ciemny);background:none}
-.kaskada{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:0;margin-top:0!important;padding-top:14px}
-.kaskada a{text-decoration:none;padding:2px 18px 2px 0}.kaskada a+a{border-left:1px solid var(--linia);padding-left:18px}
-.kaskada a:hover span{text-decoration:underline}
-.kaskada small{display:block}.kaskada span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700;line-height:1.35}.kaskada .brak{font-weight:400;color:var(--szary)}
 
 /* układ */
 .dwa{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:44px;align-items:start}
@@ -170,7 +166,6 @@ select{appearance:none;padding-right:20px;text-overflow:ellipsis;cursor:pointer;
 .deklaracja{background:var(--panel);border-radius:8px;padding:24px 24px 16px}.deklaracja h2{margin-bottom:10px}.deklaracja textarea{line-height:1.45;padding-block:6px;min-height:38px;padding-inline:0}.deklaracja .usun{height:38px}.deklaracja .usun:hover{background:var(--linia)}
 .miejsca{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 28px}.miejsca .ptak{margin-top:10px}
 .rutyny{display:flex;flex-wrap:wrap;gap:8px}.rutyny li{background:var(--panel);border-radius:8px;padding:9px 14px}
-.dekl{margin-top:14px!important;font-size:18px}.dekl a{text-decoration:none}.dekl a:hover{text-decoration:underline}
 .mozl>span{color:var(--grafit)!important;font-size:16px!important}
 .zwij{margin-top:44px!important;border-block:1px solid var(--linia)}.zwij summary{font-size:20px;font-weight:700;padding-block:16px}.zwij[open]{padding-bottom:28px}.bilans .dwa{margin-top:32px}
 .rokkal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:28px 32px}
@@ -240,7 +235,7 @@ mark{background:var(--limonka2);color:var(--ciemny);border-radius:2px}
 #dol a,#dol button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:6px 2px;border:0;background:none;text-decoration:none;font-size:12px;line-height:1.2;color:#c9cfcc;cursor:pointer}
 #dol [aria-current]{color:#fff;font-weight:700;box-shadow:inset 0 3px 0 var(--limonka)}
 .stan{bottom:76px}#toast{bottom:78px}}
-@media(max-width:620px){.wniosek{grid-template-columns:minmax(0,1fr)}.typy{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.typy .b{flex:none}main{padding-top:22px}.nawig .druk{display:none}.zdanie{padding:14px 16px 12px}.kaskada{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}.kaskada a:nth-child(3){border-left:0;padding-left:0}
+@media(max-width:620px){.wniosek{grid-template-columns:minmax(0,1fr)}.typy{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.typy .b{flex:none}main{padding-top:22px}.nawig .druk{display:none}.zdanie{padding:14px 16px 12px}
 .lista li{flex-wrap:wrap;column-gap:10px}.lista li>input[type=text],.lista li>.rosn{flex:1 1 0}.lista li .usun{order:1}.lista li>.maly{order:2;flex:0 0 calc(100% - 34px);margin:-10px 0 4px 34px;width:auto!important}.lista .pierw .maly{margin-top:0}.lista li:has(textarea:placeholder-shown,input[type=text]:placeholder-shown)>select.maly:has(option[value=""]:checked){display:none}
 .plan li{grid-template-columns:46px minmax(0,1fr) 98px;gap:8px}.tab td input{min-width:92px}aside{padding:20px 16px}
 .analiza,.liczby{grid-template-columns:minmax(0,1fr)}.liczby{grid-template-columns:repeat(2,minmax(0,1fr))}.liczby.male{grid-template-columns:minmax(0,1fr)}
@@ -294,7 +289,7 @@ input::placeholder,textarea::placeholder{color:transparent!important}
 .ptak{margin:3px 0}
 .dni{display:block!important}.przew{overflow:visible}
 .dni article{padding-block:5px!important}.dni ul{margin-top:2px!important}.dni li{display:inline-block;margin:0 12px 0 0}.dni p{margin-top:0!important}
-.nawyk small{display:none}.w-dzien .nawyk{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;font-size:9pt;line-height:1.25}.w-dzien .nawyk li{gap:6px}.dekl{margin-top:8px!important;font-size:11pt}.w-dzien .pyt{margin-top:6px!important}.w-dzien .skala button{height:28px;min-width:28px}.w-dzien .lista .maly{display:none}
+.nawyk small{display:none}.w-dzien .nawyk{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;font-size:9pt;line-height:1.25}.w-dzien .nawyk li{gap:6px}.w-dzien .pyt{margin-top:6px!important}.w-dzien .skala button{height:28px;min-width:28px}.w-dzien .lista .maly{display:none}
 .prio{padding:6px 0 10px}.kr{margin-top:4px}.w-kwartal .pusto{display:none}.pyt+.pyt{margin-top:10px}.slupki>div{min-height:24px}.slupki i{height:10px}.skala button{height:30px}.obszary{grid-template-columns:1fr 1fr;gap:0 8mm}.misja{padding-block:8px 6px}.w-rok .zdanie textarea{font-size:11pt}.zwij:not([open]){display:none}.deklaracja{padding:14px 16px 10px}.deklaracja textarea{font-size:11pt}.miejsca{grid-template-columns:repeat(4,1fr)}.miejsca .ptak{margin-top:4px}.rokkal{grid-template-columns:repeat(4,1fr);gap:14px 18px}.mini{font-size:8pt}.mini a{padding:1px 0}.kr .odo{width:104px}
 .w-nawyki>section:last-child,.filtr,.uzup,#przeglad>.uwaga{display:none}.pytania{grid-template-columns:1fr 1fr;gap:10px 18px}textarea.pole{min-height:24mm!important;padding:4px 8px!important}#przeglad{break-before:page}#przeglad+section{break-before:page}.czesc{margin:8px 0 4px;padding-top:6px}.w-tydzien textarea.pole{min-height:19mm!important}.w-tydzien #przeglad>.pyt .pole{min-height:36mm!important}#przeglad .pytania .pole{min-height:13mm!important}.w-tydzien #przeglad .pytania .pole{min-height:19mm!important}#widok:not(.w-tydzien)>#przeglad>.pyt .pole{min-height:26mm!important}#przeglad .liczby:not(.male){grid-template-columns:repeat(6,minmax(0,1fr))}#przeglad .liczby b{font-size:16pt}#przeglad .liczby span{font-size:8pt}.pytania.trzy{grid-template-columns:repeat(3,1fr)}#widok:not(.w-tydzien)>#przeglad .pyt>span{font-size:10pt;padding-bottom:3px}#widok:not(.w-tydzien)>#przeglad .pytania{row-gap:6px}.pytania.lider{row-gap:4px;margin-bottom:8px}.lider .pyt>span{font-size:10pt!important}.wniosek{break-inside:auto;padding:10px 0}mark{background:none}
 .tab thead th{background:none!important;color:var(--grafit)!important;border-bottom:1.5px solid var(--grafit)}
