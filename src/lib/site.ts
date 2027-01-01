@@ -23,6 +23,8 @@ export const nawigacja = [
   { label: "O mnie", href: "/o-mnie" },
   { label: "Sklep", href: "/sklep" },
   { label: "Narzędzia", href: "/narzedzia" },
+  // Planer to osobny dokument, poza układem strony: otwiera demo albo planer zalogowanej osoby.
+  { label: "Planer", href: "/planer", osobny: true },
   { label: "Kontakt", href: "/kontakt" },
 ];
 

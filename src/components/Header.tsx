@@ -48,8 +48,9 @@ export default function Header() {
         >
           {nawigacja.map((n) => {
             const aktywny = pathname.startsWith(n.href);
+            const Odnosnik = n.osobny ? "a" : Link;
             return (
-              <Link
+              <Odnosnik
                 key={n.href}
                 href={n.href}
                 onClick={zamknij}
@@ -59,7 +60,7 @@ export default function Header() {
                 }`}
               >
                 {n.label}
-              </Link>
+              </Odnosnik>
             );
           })}
           <Link
