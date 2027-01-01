@@ -16,12 +16,12 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 bg-black text-white">
       <div
-        className={`${KONTENER} flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4`}
+        className={`${KONTENER} flex flex-wrap items-center justify-between gap-x-2 gap-y-2 py-4 lg:gap-x-6`}
       >
         <Link
           href="/"
           onClick={zamknij}
-          className="inline-flex min-h-11 items-center text-base font-bold sm:text-xl lg:max-xl:text-lg"
+          className="inline-flex min-h-11 min-w-0 flex-1 items-center text-[clamp(13px,4.2vw,16px)] leading-tight font-bold sm:text-xl lg:flex-none lg:max-xl:text-lg"
         >
           {kontakt.firma}
         </Link>
@@ -31,9 +31,12 @@ export default function Header() {
           aria-expanded={otwarte}
           aria-controls="menu"
           onClick={() => setOtwarte((v) => !v)}
-          className="min-h-11 cursor-pointer rounded-full border border-white px-5 text-sm font-bold lg:hidden"
+          aria-label={otwarte ? "Zamknij menu" : "Otwórz menu"}
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white lg:hidden"
         >
-          {otwarte ? "Zamknij" : "Menu"}
+          <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d={otwarte ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} />
+          </svg>
         </button>
 
         <nav
@@ -64,8 +67,10 @@ export default function Header() {
             onClick={zamknij}
             className="inline-flex min-h-11 items-center gap-2 hover:text-lime"
           >
+            {/* W telefonie ikona stoi za tekstem, żeby pozycje menu miały równą krawędź. */}
             <svg
               aria-hidden
+              className="order-1 lg:order-none"
               width="20"
               height="20"
               viewBox="0 0 24 24"
@@ -78,7 +83,7 @@ export default function Header() {
             </svg>
             Koszyk
             {slugi.length > 0 && (
-              <span className="inline-flex size-6 items-center justify-center rounded-full bg-lime text-sm font-bold text-lime-ink">
+              <span className="order-2 inline-flex size-6 items-center justify-center rounded-full bg-lime text-sm font-bold text-lime-ink">
                 {slugi.length}
               </span>
             )}

@@ -23,7 +23,7 @@ export default async function PanelLayout({
     <div className="min-h-screen bg-[#f6f6f4]">
       <header className="bg-ink text-white">
         <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-8">
-          <Link href="/panel/zamowienia" className="font-bold">
+          <Link href="/" className="flex min-h-11 items-center font-bold hover:text-lime">
             Łukasz Dobija
           </Link>
           <div className="order-last w-full sm:order-none sm:w-auto">

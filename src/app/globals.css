@@ -34,11 +34,39 @@ summary::-webkit-details-marker {
   display: none;
 }
 
-/* Ukośne cięcie zdjęcia w hero i limonkowy pas wzdłuż krawędzi. */
+/*
+ * Ukośne cięcie zdjęcia w hero. W telefonie ścięty jest dół, a klin pod zdjęciem
+ * ma kolor następnej sekcji. Na szerokim ekranie cięcie biegnie z boku.
+ * Wzdłuż krawędzi zawsze idzie limonkowy pas.
+ */
 .hero-foto {
   position: relative;
   height: 420px;
-  clip-path: polygon(0 12%, 100% 0, 100% 100%, 0 100%);
+}
+
+/*
+ * ::before to limonkowy pas, ::after to klin w kolorze następnej sekcji.
+ * Klin zachodzi na nią 2 px, żeby na styku nie prześwitywała kreska.
+ */
+.hero-foto::before,
+.hero-foto::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -2px;
+  z-index: 1;
+  height: 52px;
+  background: #fff;
+  clip-path: polygon(0 50px, 100% 0, 100% 100%, 0 100%);
+}
+
+.hero-foto::before {
+  height: 62px;
+  background: var(--color-lime);
+  clip-path: polygon(0 50px, 100% 0, 100% 11px, 0 61px);
+}
+
+section:has(+ .bg-panel) > .hero-foto::after {
+  background: var(--color-panel);
 }
 
 .hero-pas {
@@ -52,6 +80,11 @@ summary::-webkit-details-marker {
     width: 50%;
     height: auto;
     clip-path: polygon(34% 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .hero-foto::before,
+  .hero-foto::after {
+    display: none;
   }
 
   .hero-pas {
