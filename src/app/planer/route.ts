@@ -34,13 +34,13 @@ export async function GET() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#000000">
 <title>Planer</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/planer/app.css?v=${v}">
 </head>
 <body data-uzytkownik="${uzytkownik.id.replace(/[^\w-]/g, "")}">
-<div id="pasek"><div class="marka"><b class="sygnet" aria-hidden="true">ŁD</b><b>Planer</b><div id="rokwyb"></div></div><nav id="menu" aria-label="Widoki planera"></nav><div id="minikal" role="group" aria-label="Kalendarz"></div><div id="konto"></div></div>
+<div id="pasek"><div class="marka"><b class="sygnet" aria-hidden="true">ŁD</b><b>Planer<small>Łukasz Dobija</small></b><div id="rokwyb"></div></div><nav id="menu" aria-label="Widoki planera"></nav><div id="minikal" role="group" aria-label="Kalendarz"></div><div id="konto"></div></div>
 <div id="zaslona"></div>
 <main id="widok"><p class="czekaj">Otwieram planer…</p></main>
 <nav id="dol" aria-label="Najczęstsze widoki"></nav>
