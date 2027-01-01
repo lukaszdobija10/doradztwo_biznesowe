@@ -80,7 +80,7 @@ P.LEVELS = { zbadaj: 'Zbadaj i przedstaw opcje', rekomenduj: 'Zarekomenduj, ja d
    kopii, który wczytuje się w Fundamencie. */
 P.defaults = {
   profile: () => ({ start: '08:00', end: '16:00', planFrom: 7, planTo: 20, direction: '', commitments: [], habits: [] }),
-  year: () => ({ focus: '', before: {}, goals: [], stop: ['', '', ''], kpis: [], ratings: {}, review: {} }),
+  year: () => ({ focus: '', before: {}, misje: {}, goals: [], kurs: {}, stop: ['', '', ''], ratings: {}, review: {} }),
   quarter: () => ({ focus: '', items: [], review: {} }),
   month: () => ({ focus: '', review: {}, ratings: {}, next: ['', '', ''] }),
   week: () => ({ focus: '', items: [1,2,3].map(i => ({ id: 'w' + i, name: '' })), deleg: [], review: {} }),
@@ -178,21 +178,6 @@ const clamp = x => Math.max(0, Math.min(1, x));
 P.span = (a, b, n) => { a = P.num(a) || 0; b = P.num(b); n = P.num(n); return b === null || n === null || a === b ? null : clamp((n - a) / (b - a)); };
 P.krProgress = k => P.num(k.target) === null ? (k.done ? 1 : 0) : (P.span(k.start, k.target, k.now) || 0);
 P.itemProgress = it => { const k = (it.krs || []).filter(x => x.name); return k.length ? k.reduce((n, x) => n + P.krProgress(x), 0) / k.length : null; };
-P.goalProgress = (g, quarters) => {
-  const own = P.span(g.base, g.target, g.now);
-  if (own !== null) return { v: own, src: 'miernik' };
-  const p = quarters.flatMap(q => q.items.filter(i => i.goal === g.id)).map(P.itemProgress).filter(x => x !== null);
-  return p.length ? { v: p.reduce((a, b) => a + b, 0) / p.length, src: 'priorytety' } : { v: null, src: '' };
-};
-P.kpiTotal = (k, side, upTo) => {
-  const v = []; for (let m = 1; m <= upTo; m++) { const n = P.num((k[side] || {})[m]); if (n !== null) v.push(n); }
-  if (!v.length) return null;
-  const s = v.reduce((a, b) => a + b, 0); return k.agg === 'avg' ? s / v.length : s;
-};
-P.kpiDone = (k, upTo) => { /* plan i wykonanie tylko z miesięcy, które mają oba wpisy */
-  let p = 0, a = 0, n = 0; for (let m = 1; m <= upTo; m++) { const x = P.num((k.plan || {})[m]), y = P.num((k.act || {})[m]); if (x !== null && y !== null) { p += x; a += y; n++; } }
-  return n && p ? a / p : null;
-};
 
 /* ---------- Podsumowania i archiwum wniosków ---------- */
 /* Jedno źródło pytań: formularze w widokach i archiwum „Wnioski” czytają tę samą listę. */
@@ -200,7 +185,7 @@ P.REVIEWS = {
   week: [['review', 'wyniki', 'Jaki wynik osiągnęliśmy i z czego wynika?'], ['review', 'decyzje', 'Jaką decyzję podjąłem lub odłożyłem?'], ['review', 'lider', 'Które moje zachowanie pomogło zespołowi, a które przeszkodziło?'], ['review', 'zespol', 'Co wróciło do mnie, choć zespół mógł rozstrzygnąć to sam?'], ['review', 'stop', 'Co zabrało czas i nie dało rezultatu?'], ['review', 'next', 'Co ma pierwszeństwo w przyszłym tygodniu?'], ['review', 'note', 'Notatka']],
   month: [['review', 'wins', 'Co miało największy wpływ na wynik?'], ['review', 'miss', 'Czego nie osiągnęliśmy i jaka jest przyczyna źródłowa?'], ['review', 'stuck', 'Gdzie utknęły decyzje i kto je podejmie?'], ['review', 'people', 'Kto w zespole zrobił postęp, a kto potrzebuje wsparcia?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym miesiącu?'], ['review', 'decision', 'Jaki wynik ma pierwszeństwo w kolejnym miesiącu?'], ['review', 'note', 'Notatka']],
   quarter: [['review', 'result', 'Który priorytet przyniósł najwięcej i skąd to wiadomo?'], ['review', 'keep', 'Co kontynuuję?'], ['review', 'stop', 'Co kończę?'], ['review', 'start', 'Co zaczynam?'], ['review', 'proof', 'Dowód na najwyższą i najniższą ocenę'], ['review', 'note', 'Notatka']],
-  year: [['review', 'impact', 'Które działanie miało największy wpływ na wynik roku?'], ['review', 'wins', 'Z czego jestem najbardziej zadowolony?'], ['review', 'miss', 'Który cel nie został osiągnięty i dlaczego?'], ['review', 'lider', 'Co zmieniło się w moim sposobie prowadzenia zespołu?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym roku?'], ['review', 'next', 'Co przenoszę na kolejny rok?'], ['review', 'note', 'Notatka']],
+  year: [['review', 'impact', 'Które działanie miało największy wpływ na wynik roku?'], ['review', 'wins', 'Z czego jestem najbardziej zadowolony?'], ['review', 'miss', 'Gdzie zszedłem z obranej linii i dlaczego?'], ['review', 'lider', 'Co zmieniło się w moim sposobie prowadzenia zespołu?'], ['review', 'stop', 'Z czego rezygnuję w kolejnym roku?'], ['review', 'next', 'Co przenoszę na kolejny rok?'], ['review', 'note', 'Notatka']],
   before: [['before', 'wins', 'Które trzy działania dały największy rezultat?'], ['before', 'cost', 'Co zabrało najwięcej czasu bez rezultatu?'], ['before', 'lesson', 'Czego nauczył mnie ten rok jako lidera?']],
   day: [['checkin', 'decision', 'Jaką decyzję dziś podejmę?'], ['checkin', 'delegate', 'Co oddam zespołowi i komu?'], ['close', 'win', 'Co obiecałem sobie dziś i dotrzymałem?'], ['close', 'lesson', 'Co jutro zrobię inaczej?'], ['', 'notes', 'Notatki']]
 };
