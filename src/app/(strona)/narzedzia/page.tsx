@@ -112,7 +112,7 @@ export default function Narzedzia() {
           {/* Zwykły odnośnik: karty to osobny dokument, poza układem strony. */}
           <div className="flex flex-wrap gap-3">
             <a href="/gra2027" className={przycisk.obrys}>
-              Wypróbuj bezpłatnie
+              Otwórz demo
             </a>
             <a href={`/sklep/${SLUG_KART}`} className={przycisk.limonka}>
               Zobacz pełną wersję
